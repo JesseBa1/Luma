@@ -1,0 +1,13 @@
+/data/
+/test-profile/
+/*.exe
+/*.dll
+/WebView2-*.txt
+*.log
+*.mp4
+*.zip
+*.tmp
+*.pdb
+__pycache__/
+*.pyc
+.vs/

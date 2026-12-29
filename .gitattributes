@@ -1,0 +1,8 @@
+* -text
+*.png binary
+*.jpg binary
+*.onnx binary
+*.task binary
+*.wasm binary
+*.bin binary
+*.ico binary
