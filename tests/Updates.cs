@@ -17,8 +17,8 @@ partial class Luma {
         var bytes=Encoding.UTF8.GetBytes("Luma sample update");
         string digest;
         using(var sha=SHA256.Create())digest="sha256:"+BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
-        const string zip="Luma-Windows-x64-v7.2.zip";
-        var a=new Asset{name=zip,size=bytes.Length,digest=digest,browser_download_url=Repo+"/releases/download/v7.2.0/"+zip};
+        const string setup="Luma-Setup-x64-v7.2.0.exe";
+        var a=new Asset{name=setup,size=bytes.Length,digest=digest,browser_download_url=Repo+"/releases/download/v7.2.0/"+setup};
         var release=new Release{tag_name="v7.2.0",assets=new[]{a}};
         Inspect(release);
         if(offered==null)throw new Exception("Valid update rejected");
@@ -31,7 +31,7 @@ partial class Luma {
             try{await SaveVerified(a,new MemoryStream(bytes),path,CancellationToken.None);throw new Exception("Corrupt payload accepted");}
             catch(InvalidDataException){Console.WriteLine("Corrupt payload rejected");}
         }finally{if(File.Exists(path))File.Delete(path);}
-        a.browser_download_url="https://example.org/"+zip;
+        a.browser_download_url="https://example.org/"+setup;
         Inspect(release);
         if(offered!=null)throw new Exception("External update accepted");
         if(online){

@@ -315,6 +315,44 @@ vec3 streetRain(vec3 c,vec2 p,float t){
  c=mix(c,c*vec3(.865,.93,.97)+.058*tint,.82);
  return c+tint*(.14*far+.194*mid+.192*near)*(.65+.53*swell);
 }
+// The bank in 苇岸归雁 follows the tips of five overlapping plumes. Keep
+// displacement AND highlights outside their full wind excursion. Coordinates
+// are in the uncropped painting, so the guard is identical on every monitor.
+float marshWater(vec2 v){
+ float edge=269.+.93*(v.y-448.);
+ edge=max(edge,440.-max(0.,abs(v.y-540.)-55.)*2.7);
+ edge=max(edge,666.-max(0.,abs(v.y-651.)-54.)*3.1);
+ edge=max(edge,738.-max(0.,abs(v.y-749.)-60.)*2.8);
+ edge=max(edge,876.-max(0.,abs(v.y-825.)-62.)*2.7);
+ edge=max(edge,977.-max(0.,abs(v.y-890.)-42.)*2.8);
+ edge=max(edge,1082.-max(0.,897.-v.y)*2.35);
+ return rise(446.,506.,v.y)*rise(edge,edge+104.,v.x);
+}
+// Fine, foreshortened ripples. The far reflection stays level, with no
+// clamped wave phase at the horizon.
+vec3 marsh(vec2 p,vec2 bend,float t){
+ vec2 v=p*px;
+ float water=marshWater(v);
+ float depth=rise(440.,933.,v.y);
+ float row=log(1.+(max(0.,v.y-434.)*.003))*266.;
+ float w1=sin(row+2.*t+16.*p.x+1.55*sin(41.*p.x+t));
+ float w2=sin(1.46*row-3.*t-22.*p.x+.9*sin(38.*p.x-2.*t));
+ float w3=sin(.61*row+4.*t-12.*p.x+.66*sin(17.*p.x+t));
+ float ripple=.51*w1+.30*w2+.19*w3;
+ vec2 delta=vec2(.43*w2,1.45*ripple)*(.54+.46*depth)/px;
+ vec3 c=plate(p-water*delta);
+ // Only the warm seed heads, dark stalks and the pixels they uncover
+ // move with the wind. Do not drag the reflected hills along with a plume.
+ if(v.x<1082.&&v.y>286.&&marshWater(v)==0.){
+   vec3 bent=plate(p-bend);
+   float pigment=max(c.r-c.b,bent.r-bent.b);
+   float stem=1.-rise(.59,.69,min(c.g,bent.g));
+   float mask=max(stem,rise(.076,.114,pigment));
+   c=mix(c,bent,mask);
+ }
+ float sheen=.019*ripple+.027*rise(.52,.93,ripple);
+ return c+vec3(.96,.972,.982)*water*sheen;
+}
 vec3 originalScene(vec2 uv,float t,int id){
  vec2 p=sourceUV(uv),pix=p*px;
  float x=p.x,y=p.y;
@@ -390,11 +428,12 @@ vec3 originalScene(vec2 uv,float t,int id){
    float haze=rise(.4,.761,before.b)*band(y,.266,.40,.121);
    extra+=haze*vec3(.066,.074,.058)*sin(t*2.-11.*x+sin(45.*y+t));
  }else if(id==7){
-   float reeds=1.-rise(.104,.174,x-.83*(y-.44));
-   d+=limb(p,vec2(.147,.572),vec2(.194,.257),vec2(.059,.938),t,.035);
-   d+=limb(p,vec2(.307,.713),vec2(.191,.207),vec2(.11,.986),t,.037);
+   d+=limb(p,vec2(.147,.572),vec2(.194,.257),vec2(.059,.938),t,.023);
+   d+=limb(p,vec2(.307,.713),vec2(.191,.207),vec2(.11,.986),t,.024);
    d+=limb(p,vec2(.463,.886),vec2(.169,.153),vec2(.33,1.03),t,.016);
-   water=rise(.465,.553,y)*(1.-reeds*.98);
+   // Anchor the distant shoreline where a wind zone crosses it.
+   d*=1.-band(pix.y,419.,437.,24.)*rise(127.,164.,pix.x);
+   d*=1.-rise(0.,.1,marshWater(pix));
  }else if(id==8){
    d+=limb(p,vec2(.665,.038),vec2(.214,.131),vec2(.814,-.061),t,.014);
    d+=limb(p,vec2(.944,.66),vec2(.109,.203),vec2(.981,.93),t,.009);
@@ -557,9 +596,9 @@ vec3 originalScene(vec2 uv,float t,int id){
  }
  d+=water*swash(p,t);
  d*=smoothstep(vec2(0.),vec2(.029),min(p,1.-p));
- light+=glimmer(p,t)*water*(id==19?.28:id==7?.52:.83);
+ light+=glimmer(p,t)*water*(id==19?.28:.83);
  bool layered=id==9||id==14||id==15;
- vec3 c=layered?clean(p-d):plate(p-d);
+ vec3 c=id==7?marsh(p,d,t):(layered?clean(p-d):plate(p-d));
  c=sunlit(c,light)+extra+glow*vec3(.28,.164,.038)*flicker(p,t);
  c*=1.-shade*vec3(1.,.9,.68);
  if(id==9||id==14)c=mill(c,p,t,id==14);
@@ -569,5 +608,3 @@ vec3 originalScene(vec2 uv,float t,int id){
  return palette(c,id);
 }
 `;
-
-

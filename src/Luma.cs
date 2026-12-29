@@ -28,6 +28,7 @@ partial class Luma : Form {
     CoreWebView2Environment env;
     WebView2 editor;
     NotifyIcon tray;
+    ToolStripMenuItem hideIcons;
     bool quit,full;
 #if !QA
     // A previous Luma can keep playing during preview and export.
@@ -87,6 +88,18 @@ partial class Luma : Form {
         tray=new NotifyIcon{Text="Luma 流景 · V7.1",Icon=Icon};
         var menu=new ContextMenuStrip();
         menu.Items.Add("打开流景 V7.1",null,(a,b)=>Reveal());
+        string showFlag=Path.Combine(data,"show-desktop-icons");
+        hideIcons=new ToolStripMenuItem("应用壁纸时隐藏桌面图标"){
+            CheckOnClick=true,Checked=!File.Exists(showFlag),
+            ToolTipText="所有屏幕共用，停止最后一张动态壁纸后恢复原状"
+        };
+        hideIcons.CheckedChanged+=(sender,args)=>{
+            Desktop.HideIcons(hideIcons.Checked&&live.Count>0);
+            try{
+                if(hideIcons.Checked)File.Delete(showFlag);else File.WriteAllText(showFlag,"1");
+            }catch(Exception ex){Log("Tray preference: "+ex.Message);}
+        };
+        menu.Items.Add(hideIcons);
         menu.Items.Add("停止所有动态壁纸",null,(a,b)=>{StopAll();Reveal();});
         menu.Items.Add("退出流景",null,(a,b)=>{quit=true;Close();});
         tray.ContextMenuStrip=menu;tray.DoubleClick+=(a,b)=>Reveal();
@@ -118,7 +131,7 @@ partial class Luma : Form {
             if(!quit&&HasPlayers&&b.CloseReason==CloseReason.UserClosing){
                 b.Cancel=true;Hide();return;
             }
-            quit=true;topology.Dispose();StopAll();tray.Dispose();CancelUpdate();
+            quit=true;topology.Dispose();StopAll();Desktop.HideIcons(false);tray.Dispose();CancelUpdate();
         };
     }
     [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr hwnd);

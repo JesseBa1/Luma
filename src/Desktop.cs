@@ -21,6 +21,47 @@ static class Desktop {
     static Form testSurface;
     static Panel iconLayer;
 #endif
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd,System.Text.StringBuilder name,int length);
+    [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr hwnd,int state);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+    static IntPtr hiddenByUs=Zero;
+    static IntPtr IconList(){
+#if QA
+        return iconLayer==null||iconLayer.IsDisposed?Zero:iconLayer.Handle;
+#else
+        IntPtr list=Zero;
+        EnumWindows(delegate(IntPtr top,IntPtr unused){
+            var cls=new System.Text.StringBuilder(64);
+            GetClassName(top,cls,cls.Capacity);
+            if(cls.ToString()!="Progman"&&cls.ToString()!="WorkerW")return true;
+            var view=FindWindowEx(top,Zero,"SHELLDLL_DefView",null);
+            if(view!=Zero){
+                list=FindWindowEx(view,Zero,"SysListView32","FolderView");
+                if(list==Zero)list=FindWindowEx(view,Zero,"SysListView32",null);
+            }
+            return list==Zero;
+        },Zero);
+        return list;
+#endif
+    }
+    // Explorer owns one icon list for the entire virtual desktop. Never hide
+    // its parent (which hosts the desktop), or alter a user's saved shell flag.
+    public static void HideIcons(bool hide){
+        if(!hide&&hiddenByUs==Zero)return;
+        IntPtr list=IconList();
+        if(list!=hiddenByUs)hiddenByUs=Zero;
+        if(list==Zero)return;
+        if(hide){
+            if(hiddenByUs==Zero&&IsWindowVisible(list)&&ShowWindowAsync(list,0))hiddenByUs=list;
+        }else if(hiddenByUs==list){
+            ShowWindowAsync(list,8); // SW_SHOWNA
+            hiddenByUs=Zero;
+        }
+    }
+#if QA
+    public static bool IconsVisible {get{return IsWindowVisible(IconList());}}
+    public static void SetTestIconState(bool value){iconLayer.Visible=value;}
+#endif
     public static void Attach(Form child,Rectangle bounds) {
         // Desktop parents cover the virtual desktop. A display to the left
         // or above the primary display has a negative screen-space origin.

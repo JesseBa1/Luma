@@ -158,7 +158,7 @@ function wireControls(){
 function updateEvent(raw){
   const m=JSON.parse(raw),b=$('check');
   b.dataset.action=m.action||'check';b.disabled=m.action==='busy';
-  b.textContent=({busy:'正在检查…',download:'下载更新包',cancel:'取消下载',folder:'打开文件夹'})[m.action]||'检查更新';
+  b.textContent=({busy:'正在检查…',download:'下载安装包',cancel:'取消下载',folder:'打开文件夹'})[m.action]||'检查更新';
   $('updateStatus').textContent=m.status;
   if(m.notes!=null){
     $('releaseNotes').textContent=m.notes;$('releaseNotes').hidden=!m.notes;

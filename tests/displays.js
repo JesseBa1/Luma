@@ -5,8 +5,13 @@
  const test=(x,name)=>{if(!x)throw Error(name);host('pass '+name)};
  const shot=async name=>{await wait(300);host('shot-'+name);await wait(290)};
  const twin='desk,1,0,0,1440,900,1,0;panel,2,-1280,80,1280,720,0,1';
- let probe,bounds;
+ let probe,bounds,icons;
+ const assertIcons=async (toggle,visible,label)=>{
+   icons=null;await wait(165);host('qa:icons');await pause(()=>icons,'icon state');
+   test(icons===('icons:'+toggle+':'+visible).toLowerCase(),label+' '+icons);
+ };
  chrome.webview.addEventListener('message',e=>{
+   if(e.data.startsWith('icons:'))icons=e.data.toLowerCase();
    if(e.data.startsWith('probe:'))probe=e.data.slice(6);
    if(e.data.startsWith('bounds:'))bounds=e.data.slice(7);
  });
@@ -24,12 +29,16 @@
   test(targetRatio()===1280/720&&!$('applyHere').disabled,'target aspect');
   await apply('panel');let p=await inspect();
   test(p.startsWith('panel,-1280,80,1280,720,')&&p.includes('gallery/15.png')&&!p.includes('desk,'),'left negative coordinate, laptop only');
+  await assertIcons(true,false,'tray defaults to hidden on first player');
+  host('qa:toggleIcons');await assertIcons(false,true,'tray shows immediately');
+  host('qa:toggleIcons');await assertIcons(true,false,'tray hides immediately');
   click('theme');await load(companions[6]);await target('desk');await shot('chooseDark');
   await apply('desk');p=await inspect();
   test(p.includes('desk,0,0,1440,900,')&&p.includes('still/7.png')&&p.includes('gallery/15.png'),'two separate scenes');
   await target('panel');await shot('both');
   click('stopHere');await pause(()=>!playing.has('panel'),'stop laptop');p=await inspect();
   test(!p.includes('panel,')&&p.includes('desk,0,0,1440,900,')&&p.includes('still/7.png'),'other player survives independent stop');
+  await assertIcons(true,false,'second display still playing');
   await load(gardens[6]);await target('panel');await apply('panel');
   await setup('panel,2,0,0,720,1280,1,1;desk,1,720,-120,1440,900,0,0',()=>displays[0].id==='panel');
   p=await inspect();test(p.includes('panel,0,0,720,1280,')&&p.includes('desk,720,-120,1440,900,')&&p.includes('plates/loft.png'),'rotation and primary swap');
@@ -48,6 +57,10 @@
   test($('screens').scrollWidth<=$('screens').clientWidth+1&&$('applyHere').getBoundingClientRect().bottom<innerHeight,'small target picker');
   click('screenClose');host('zoom0');host('viewport:988:818');await wait(330);
   host('qa:stopAll');await pause(()=>playing.size===0,'stop all');
+  await assertIcons(true,true,'restored on last stop');
+  host('qa:initiallyHidden');await target('desk');await apply('desk');
+  host('qa:stopAll');await pause(()=>playing.size===0,'stop all again');
+  await assertIcons(true,false,'preserved initially hidden icons');
   click('about');await shot('settings');click('check');
   await pause(()=>$('check').dataset.action==='check','check release',30000);
   host("check result "+$('updateStatus').textContent);await shot('updated');

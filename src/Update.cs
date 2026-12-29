@@ -7,7 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 
-// Portable releases are saved beside the app. No code from a release is
+// Verified setup files are saved beside the app. No downloaded code is
 // executed, and neither the running app nor the user's data is overwritten.
 partial class Luma {
     const string Repo="https://github.com/JesseBa1/Luma";
@@ -52,7 +52,7 @@ partial class Luma {
         }
         string prefix=Repo+"/releases/download/"+release.tag_name+"/";
         foreach(var a in release.assets??new Asset[0]){
-            if(a.name==null||!System.Text.RegularExpressions.Regex.IsMatch(a.name,@"^Luma-Windows-x64-v[0-9.]+[.]zip$")||
+            if(a.name==null||!System.Text.RegularExpressions.Regex.IsMatch(a.name,@"^Luma-Setup-x64-v[0-9.]+[.]exe$")||
                 a.browser_download_url!=prefix+a.name||a.size<=0||a.size>1073741824||
                 a.digest==null||!System.Text.RegularExpressions.Regex.IsMatch(a.digest,"^sha256:[a-fA-F0-9]{64}$"))continue;
             offered=a;break;
@@ -66,7 +66,7 @@ partial class Luma {
         var folder=Path.Combine(root,"updates");
         Directory.CreateDirectory(folder);
         var dest=Path.Combine(folder,a.name);
-        if(File.Exists(dest))dest=Path.Combine(folder,Path.GetFileNameWithoutExtension(a.name)+"-"+DateTime.Now.ToString("yyyyMMddHHmmss")+".zip");
+        if(File.Exists(dest))dest=Path.Combine(folder,Path.GetFileNameWithoutExtension(a.name)+"-"+DateTime.Now.ToString("yyyyMMddHHmmss")+".exe");
         var temp=dest+"."+Guid.NewGuid().ToString("N")+".part";
         try{
             Status("正在下载更新包…","cancel","",0);
@@ -81,7 +81,7 @@ partial class Luma {
             cancel.ThrowIfCancellationRequested();
             File.Move(temp,dest);
             savedPackage=dest;
-            Status("更新包已校验。解压到新文件夹，退出旧版后打开新版 Luma.exe。","folder","");
+            Status("安装包已校验。打开文件夹后，从托盘退出流景，再双击安装包更新。","folder","");
         }finally{if(File.Exists(temp))File.Delete(temp);}
     }
     async Task SaveVerified(Asset a,Stream source,string path,CancellationToken cancel){
