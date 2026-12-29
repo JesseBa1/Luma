@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; object-src 'none'; base-uri 'none'">
+<title>Luma 流景</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<canvas aria-hidden="true" id="aura" width="80" height="45"></canvas><div class="frost" aria-hidden="true"></div>
+<header>
+<svg class="logo" viewBox="0 0 36 36" fill="none"><defs><linearGradient id="a" x2="0.7" y2="1"><stop stop-color="#c1ffdb"/><stop offset="1" stop-color="#40d8ca"/></linearGradient></defs><rect width="36" height="36" rx="11" fill="url(#a)"/><path d="M6 22C12 22 13 10 19 10M7 27C16 27 17 13 26 13M16 27C22 27 23 19 30 19" stroke="#102023" stroke-width="3" stroke-linecap="round"/></svg>
+<strong>Luma</strong><span class="brand">流景</span><div class="grow"></div>
+<button id="library" title="展开图册" aria-expanded="false"><i data-icon="grid"></i><span>展开图册</span></button>
+<button id="back" hidden title="返回我的图片"><i data-icon="image"></i><span>我的图片</span></button>
+<button id="pick" class="glass"><i data-icon="upload"></i><span>导入图片</span></button><input hidden type="file" id="file" accept="image/png,image/jpeg,image/webp,image/bmp">
+<button id="stop" hidden title="停止动态壁纸，恢复原桌面"><i data-icon="stop"></i><span>停止壁纸</span></button>
+<button id="theme" title="切换浅色外观" aria-label="切换主题"></button>
+<div class="system"><button id="min" title="最小化"><i data-icon="min"></i></button><button id="max" title="最大化 / 还原 · Ctrl + / − 缩放，Ctrl 0 还原"><i data-icon="max"></i></button><button id="close" title="关闭"><i data-icon="x"></i></button></div>
+</header>
+<main>
+<section id="work"><div id="frame"><div id="stage">
+<canvas id="view"></canvas>
+<div class="overlay">
+<div class="live"><b></b><span>实时预览</span></div>
+<div class="tools">
+<button id="play" title="暂停预览（空格）"></button>
+
+<div class="grow"></div>
+<button id="compare" title="按住查看原图"><i data-icon="compare"></i></button>
+<button id="full" title="全屏预览（F）"><i data-icon="expand"></i></button>
+</div>
+</div>
+</div>
+
+</div><div class="row detail">
+<div class="heading"><div class="row"><h1 id="name"></h1><span id="effect"></span></div>
+<small id="meta"></small></div><div class="grow"></div>
+<button id="anime" class="glass" hidden>动漫化</button>
+<button id="export" class="glass" title="导出循环视频"><i data-icon="download"></i><span>导出 MP4</span></button>
+<button id="apply" class="primary glass" title="设为桌面壁纸"><i data-icon="monitor"></i><span>设为<em>桌面</em>壁纸</span></button>
+</div>
+</section><section class="shelf"><div class="row browse">
+<h2 id="title" hidden>动态效果</h2>
+<div id="tabs"><button title="自然风光">自然<span>风光</span></button><button title="城市风景">城市<span>风景</span></button><button title="手绘宠物"><span>手绘</span>宠物</button><button title="手绘场景">手绘<span>场景</span></button></div>
+<select id="category" hidden title="识别有误？在这里更换题材"><option>风景</option><option>人像</option><option>动漫角色</option><option>宠物</option><option>静物</option></select>
+<div class="grow"></div>
+<div class="pages"><button class="glass" id="prev" title="上一页" aria-label="上一页"><i data-icon="left"></i></button><span id="page"></span><button class="glass" id="next" title="下一页" aria-label="下一页"><i data-icon="right"></i></button></div>
+</div>
+<div id="choices"></div></section></main>
+<div id="busy" hidden><span></span>正在识别画面，生成 5 种动效…</div>
+<div id="drop" hidden><i data-icon="upload"></i>松开鼠标，载入图片</div>
+<div role="status" id="toast" hidden></div>
+<dialog id="atlas" aria-label="壁纸图册"><div class="row"><div id="atlasTabs"></div><div class="grow"></div><button id="fold" aria-label="关闭图册"><i data-icon="x"></i></button></div>
+<div id="atlasCards"></div></dialog>
+<dialog id="dialog">
+<div class="row"><h2>导出循环视频</h2><div class="grow"></div><button id="cancelX" title="关闭"><i data-icon="x"></i></button></div>
+<p id="info"></p>
+<div id="cropView"><canvas id="proof"></canvas></div>
+<div class="row"><label for="aspect">画面比例</label><select id="aspect"><option value="wide">宽屏 16∶9</option><option value="screen">跟随桌面</option></select></div>
+<div class="row"><label for="quality">分辨率</label><select id="quality"><option value="1080">1920 × 1080</option><option value="720">1280 × 720</option></select></div>
+<progress id="bar" value="0" max="1"></progress>
+<div class="row"><button class="glass" id="cancel">取消</button><div class="grow"></div><button id="save" class="primary glass">开始导出</button></div>
+</dialog>
+<script src="collection.js"></script><script src="breeze.js"></script><script src="still.js"></script><script src="hours.js"></script><script src="scenery.js"></script><script src="render.js"></script>
+<script src="mp4-muxer.js"></script>
+<script src="pipeline.js"></script><script src="app.js"></script>
+</body></html>
+
+

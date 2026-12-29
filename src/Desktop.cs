@@ -1,0 +1,66 @@
+using System;
+using System.Drawing;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+
+static class Desktop {
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr FindWindow(string cls,string title);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p,IntPtr after,string cls,string title);
+    [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr h,uint msg,IntPtr w,IntPtr l,uint flags,uint ms,out IntPtr result);
+    [DllImport("user32.dll")] static extern IntPtr SetParent(IntPtr child,IntPtr parent);
+    [DllImport("user32.dll")] static extern IntPtr GetParent(IntPtr child);
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h,int index);
+    [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h,int index,int value);
+    [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr h,uint key,byte alpha,uint flags);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h,IntPtr after,int x,int y,int w,int height,uint flags);
+    [DllImport("user32.dll")] static extern bool ScreenToClient(IntPtr h,ref Point p);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc fn, IntPtr arg);
+    delegate bool EnumProc(IntPtr h,IntPtr arg);
+    static readonly IntPtr Zero=IntPtr.Zero;
+#if QA
+    static Form testSurface;
+    static Panel iconLayer;
+#endif
+    public static void Attach(Form child) {
+        IntPtr parent=Zero,after=Zero;
+        Rectangle bounds=Screen.PrimaryScreen.Bounds;
+#if QA
+        // A fresh desktop without Explorer. No shell discovery or messages in this build.
+        if(testSurface==null) {
+            testSurface=new Form{FormBorderStyle=FormBorderStyle.None,Bounds=bounds,StartPosition=FormStartPosition.Manual};
+            iconLayer=new Panel{Size=new Size(1,1)};
+            testSurface.Controls.Add(iconLayer);testSurface.Show();
+        }
+        parent=testSurface.Handle;after=iconLayer.Handle;
+#else
+        IntPtr prog=FindWindow("Progman",null),unused;
+        if(prog==Zero)throw new Exception("未找到 Windows 桌面");
+        SendMessageTimeout(prog,0x052C,(IntPtr)13,(IntPtr)1,2,1500,out unused);
+        var def=FindWindowEx(prog,Zero,"SHELLDLL_DefView",null);
+        if(def!=Zero && (GetWindowLong(prog,-20)&0x00200000)!=0) {
+            parent=prog; after=def;
+        } else {
+            EnumWindows(delegate(IntPtr h,IntPtr x){
+                if(FindWindowEx(h,Zero,"SHELLDLL_DefView",null)!=Zero)
+                    parent=FindWindowEx(Zero,h,"WorkerW",null);
+                return parent==Zero;
+            },Zero);
+        }
+        if(parent==Zero)throw new Exception("无法定位桌面壁纸层");
+#endif
+        IntPtr hwnd=child.Handle;
+        SetWindowLong(hwnd,-16,(GetWindowLong(hwnd,-16)&0x7fffffff)|0x40000000);
+        int ex=GetWindowLong(hwnd,-20)|0x08000080;
+        if(after!=Zero)ex|=0x80000;
+        SetWindowLong(hwnd,-20,ex);
+        if(after!=Zero&&!SetLayeredWindowAttributes(hwnd,0,255,2))throw new Exception("壁纸图层初始化失败");
+        SetParent(hwnd,parent);
+        if(GetParent(hwnd)!=parent)throw new Exception("无法挂载壁纸窗口");
+        Point pos=bounds.Location;
+        ScreenToClient(parent,ref pos);
+        if(!SetWindowPos(hwnd,after,pos.X,pos.Y,bounds.Width,bounds.Height,0x30))throw new Exception("壁纸定位失败");
+        child.Show();
+        if(!SetWindowPos(hwnd,after,pos.X,pos.Y,bounds.Width,bounds.Height,0x50)||GetParent(hwnd)!=parent)
+            throw new Exception("壁纸层已失效");
+    }
+}

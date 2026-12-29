@@ -1,0 +1,54 @@
+(async()=>{
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),ready=async()=>{while(working)await wait(20); await wait(95)},key=(key,code=key)=>window.dispatchEvent(new KeyboardEvent("keydown",{key,code})),click=async id=>{$(id).click();await ready()};
+async function shot(name){
+ await wait(365);
+ const stage=$('stage').getBoundingClientRect();
+ let issues=[];
+ for(const n of document.querySelectorAll('button,select,h1,.card span,.row,#meta,.shelf,.pages,#page,header,dialog')){
+  let r=n.getBoundingClientRect();
+  if(!r.width||r.height<1)continue;
+  let id=n.id||n.title||n.className||n.tagName;
+  if(n.scrollWidth>n.clientWidth+1||n.scrollHeight>n.clientHeight+1)issues.push(id+' overflow');
+  if(r.x<-.5||r.y<-.5||r.right>innerWidth+.6||r.bottom>innerHeight+.6)issues.push(id+' exceeds');
+ }
+ host('review '+JSON.stringify([name,item.name,innerWidth,innerHeight,devicePixelRatio,Math.round(stage.width),Math.round(stage.height),expanded,[...document.querySelectorAll('#choices .card.current')].map(b=>[b.title,b.hidden]),issues]));
+ host('shot-'+name);await wait(220)
+}
+async function vp(w,h){host('viewport:'+w+':'+h);await wait(280)}
+async function toTab(k){$('tabs').children[k].click();await ready()}
+
+const test=(ok,label)=>{if(!ok)throw Error(label);host('pass '+label)};
+const change=(id,value)=>{$(id).value=value;$(id).dispatchEvent(new Event('change'))};
+const res=(w,h)=>{Object.defineProperties(screen,{width:{value:w,configurable:true},height:{value:h,configurable:true}});window.dispatchEvent(new Event('resize'));dirty=true};
+try{
+ const start=[screen.width,screen.height];host('screen '+start);
+ test(item.idyll===1,'first');
+ await shot('first');await click('next');key('ArrowRight');await ready();
+ test(item.pet===1&&page===1,'right on second page');await shot('second7');
+ await click('play');const old=item,mark=time;await click('library');$('atlasTabs').children[0].click();await shot('atNatural');key('Escape');await ready();
+ test(!expanded&&item===old&&paused&&time===mark&&page===1,'escape restores');
+ await click('library');$('atlasTabs').children[1].click();test($('atlasCards').children.length===11,'new city card');await shot('atCity');
+ $('atlasCards').lastChild.click();await ready();test(item.src==='coast.png'&&tab===1&&paused,'train via atlas');await shot('train7');
+ await click('play');await load(petScenes[4]);await vp(1366,733);await shot('wide7');
+ await vp(1880,990);await shot('wider7');await vp(988,818);await click('library');await shot('atPets');catalog(false);
+ await click('apply');await wait(1200);test(active?.idyll===5,'active status');await shot('active7');await load(petScenes[1]);await wait(2100);await shot('other7');
+ test(one('#choices .playing')?.scene.idyll===5&&one('#choices .current').scene.idyll===2,'active badge');await click('stop');await wait(380);test(!active,'stop');
+ await click('theme');await shot("light7");await click('theme');await click('full');await wait(2000);await shot('immersive');key('Escape');await wait(300);
+ await load(collection[9]);await click('export');change("aspect","screen");await shot('proof7');await exportLoop();await wait(440);
+ await vp(620,490);for(let j=0;j<4;j++)host('zoom+');await shot('small7');await click('library');$('atlasTabs').children[1].click();await shot('smallGrid7');$('atlasCards').lastChild.click();await ready();test(item.src===sample.src&&tab===1,'small train');
+ res(1080,1920);await shot("pSmall");await click("export");change("aspect","screen");change("quality","720");await shot("pExport");await exportLoop();await wait(520);
+ host('zoom0');await vp(988,818);await load(petScenes[1]);await shot("portrait7");res(1920,1080);await shot('horiz7');
+ await load(companions[6]);await wait(510);await shot('cats');
+ await load(gardens[6]);await shot('loft');
+ await load(collection[15]);await shot('rainMetro');
+ await vp(740,525);await shot('midsmall');await vp(988,818);res(...start);
+ const blob=await(await fetch('still/14.png')).blob();ingest(new File([blob],'我的两只小狗在午睡 · 旅行记忆 夏天的红色沙发.png',{type:'image/png'}));await ready();
+ host("pet classification "+JSON.stringify([item.category,item.indoor,item.mode,cardList.map(o=>o.mode)]));await shot('own7');
+ test(item.category===3&&item.indoor&&cardList.length===5&&item.mode===34,'indoor options');
+ key('ArrowRight');await ready();test(item.mode===35,'import switch');
+ await vp(620,490);await shot('ownsmall7');
+ await click('library');test(!item.blob,'return library');await click('back');test(item.mode===35,'restore import');
+ await record('last',null);host("all verified");
+}catch(e){host("issue "+e.stack);await record('last',null)}
+host("finish")
+})();
