@@ -2,7 +2,11 @@
 
 一款在 Windows 上运行的动态壁纸应用。选一幅画，预览光影的变化，再决定是否放到桌面。也可以拖入自己的静态图片，在本机识别题材，生成五种可选动效。
 
-[下载 Windows x64 版](https://github.com/JesseBa1/Luma/releases/latest)　·　[使用说明](使用说明.md)　·　[雨景与新底图](src/七版动效.md)
+### [↓ 直接下载 Windows 安装包（.exe）](https://github.com/JesseBa1/Luma/releases/download/v7.1.0/Luma-Setup-x64-v7.1.0.exe)
+
+**v7.1.0 · Windows 11 x64 · 221 MB**　下载后双击 `Luma-Setup-x64-v7.1.0.exe` 安装，无需解压。
+
+[最新发布页](https://github.com/JesseBa1/Luma/releases/latest)　·　[使用说明](使用说明.md)　·　[雨景与新底图](src/七版动效.md)
 
 ![雨夜阁楼与手绘场景选择](docs/loft.png)
 
