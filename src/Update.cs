@@ -12,7 +12,7 @@ using System.Web.Script.Serialization;
 partial class Luma {
     const string Repo="https://github.com/JesseBa1/Luma";
     const string Latest="https://api.github.com/repos/JesseBa1/Luma/releases/latest";
-    readonly Version currentVersion=new Version(7,1,0);
+    readonly Version currentVersion=new Version(7,1,1);
     static readonly JavaScriptSerializer json=new JavaScriptSerializer();
     static readonly HttpClient client=new HttpClient{Timeout=TimeSpan.FromSeconds(35)};
     CancellationTokenSource updateTask;
@@ -39,7 +39,7 @@ partial class Luma {
     static HttpRequestMessage GetRequest(string url){
         System.Net.ServicePointManager.SecurityProtocol=System.Net.SecurityProtocolType.SystemDefault;
         var request=new HttpRequestMessage(HttpMethod.Get,url);
-        request.Headers.UserAgent.ParseAdd("Luma-Windows/7.1.0");
+        request.Headers.UserAgent.ParseAdd("Luma-Windows/7.1.1");
         return request;
     }
     void Inspect(Release release){

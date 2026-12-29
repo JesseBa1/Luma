@@ -1,7 +1,7 @@
 // Single-pass GPU renderer. Time is in turns. All animated terms repeat after one turn.
 const commonShader = `#version 300 es
 precision highp float;
-uniform sampler2D photo, matte;
+uniform sampler2D photo, matte, regions;
 uniform int masked, coast, fjord;
 uniform vec2 outputSize,center;
 uniform float aspect, turn, strength, brightness;
@@ -253,8 +253,7 @@ void main(){
       float water=smoothstep(.497,.52,uv.y)*(1.-smoothstep(.72,.82,uv.y))*
           (1.-smoothstep(.59,.64,uv.x+.48*(uv.y-.52)));
       float wave=sin(p.y*228.+sin(p.x*38.+t)+t*3.)+.55*sin(p.y*430.-t*4.+p.x*11.);
-      vec3 shimmer=sampleImage(uv+vec2(.0007,.00135)*wave);
-      c=mix(c,shimmer+.053*wave*max(.0,shimmer.r+.12),water);
+      c+=water*.048*wave*max(.0,c.r+.12);
       float lamp=exp(-length(p-vec2(.69*ar,.53))*32.);
       c+=vec3(1.,.52,.14)*lamp*(.12+.075*sin(t*2.));
       m*=smoothstep(.56,.90,uv.y);
@@ -293,15 +292,14 @@ void main(){
       vec2 origin=vec2(hash(vec2(j,17.))*ar,hash(vec2(37.,j)));
       w+=ripple(p,origin,turn*3.+j/9.);
     }
-    w.xy+=.23*vec2(sin(p.y*29.+t*2.+sin(p.x*11.-t)),cos(p.x*27.+t+sin(p.y*15.+t*2.)));
-    // Limit displacement near foreground contours and textured terrain.
+    // Imports have no traced shoreline. Reflections can change brightness
+    // but must not displace the landscape, its edges or the subject.
     vec3 base=sampleImage(uv);
     vec3 fine=abs(sampleImage(uv+vec2(0.,.004))-base)+abs(sampleImage(uv+vec2(.003,0.))-base);
-    float calm=1.-smoothstep(.13,.54,length(fine));
+    float calm=1.-smoothstep(.09,.32,length(fine));
     float openArea=masked==1?1.-subject(uv):1.;
-    w*=smoothstep(.44,.62,uv.y)*(.24+.76*calm)*openArea;
-    c=sampleImage(uv+w.xy*s*.005/vec2(ar,1.));
-    c+=vec3(.54,.87,1.)*s*(w.z*.135+.025);
+    float sheen=smoothstep(.44,.62,uv.y)*calm*openArea;
+    c=base+vec3(.54,.87,1.)*s*sheen*(w.z*.135+.018);
   }else if(mode>=5){
     if(fit==0&&mode<34)uv=(uv-.5)*(1.-.009*s*(1.-cos(t)))+.5;
     c=style(uv,p,t,sampleImage(uv));
@@ -326,6 +324,9 @@ class Renderer{
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
     gl.activeTexture(gl.TEXTURE0);
+    this.regionTex=gl.createTexture();
+    this.regionMode=null;
+    this.bindRegions(-1);
     this.maskTex=gl.createTexture();
     this.setMask(null);
     
@@ -361,10 +362,29 @@ class Renderer{
       this.u=Object.fromEntries(['outputSize','aspect','turn','strength','brightness','mode','fit','masked','matte','coast','fjord','center'].map(k=>[k,gl.getUniformLocation(program,k)]));
       gl.uniform1i(gl.getUniformLocation(program,'backdrop'),2);
       gl.uniform1i(this.u.matte,1);
+      gl.uniform1i(gl.getUniformLocation(program,'regions'),3);
       this.program=program;
       this.programs.set(source,{program,u:this.u});
     }
     this.activeSource=source;
+  }
+  bindRegions(mode){
+    const shape=motionRegions[mode];
+    const key=shape?mode:0;
+    if(this.regionMode===key)return;
+    const gl=this.gl;
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D,this.regionTex);
+    if(shape){
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,regionMap(shape));
+    }else{
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
+    }
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.activeTexture(gl.TEXTURE0);
+    this.regionMode=key;
   }
   setMask(mask){
     const gl=this.gl,n=mask?320:1;
@@ -394,6 +414,7 @@ class Renderer{
   }
   draw(w,h,c,time){
     const source=c.mode>=90?hoursFragment:c.mode>=60?landscapeFragment:c.mode>=50?animalFragment:c.mode>=40?gardenFragment:fragment;
+    if(c.mode>=0)this.bindRegions(c.mode);
     this.bind(c.mode<0&&this.activeSource?this.activeSource:source);
     const {canvas,gl,u}=this;
     gl.uniform1i(u.masked,this.masked);gl.uniform1f(u.aspect,this.aspect);

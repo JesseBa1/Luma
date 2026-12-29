@@ -8,7 +8,7 @@ using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: System.Reflection.AssemblyVersion("7.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("7.1.1.0")]
 
 class Paper : Form {
     protected override bool ShowWithoutActivation { get { return true; } }

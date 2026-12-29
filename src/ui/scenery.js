@@ -200,12 +200,11 @@ vec3 migration(vec3 c,vec2 p,float t,bool white){
 }
 vec2 stalk(vec2 p,float t){
  float x=p.x,y=p.y;
- float depth=rise(.443,.96,y);
- float row=sin(14.*x+29.*y-3.*t+.65*sin(t-23.*y));
- vec2 d=vec2(.00154,.00043)*depth*(windAt(x,t)+.44*row);
- d+=limb(p,vec2(.151,.603),vec2(.185,.317),vec2(.067,1.),t,.0094);
- d+=limb(p,vec2(.86,.759),vec2(.18,.278),vec2(.959,1.),t,.0074);
- return d;
+ float tip=1.-rise(.61,.98,y);
+ float breeze=windAt(x-.067*tip,t);
+ float flutter=.17*sin(7.*t+29.*x-3.*y);
+ // Rigid flower tips, anchored roots. Identical kinematics for the resting bee.
+ return vec2(.0034,.00051)*tip*(breeze+flutter)*limitsAt(p).r;
 }
 vec3 pollinate(vec3 c,vec2 p,float t){
  if(p.x<.16||p.x>.34||p.y<.331||p.y>.651)return c;
@@ -363,31 +362,27 @@ vec3 originalScene(vec2 uv,float t,int id){
  float glow=0.;
  vec3 extra=vec3(0.);
  if(id==0){
-   float grass=rise(.696,.81,y);
-   float gust=sin(3.*t-12.*x-20.*y+.83*sin(t-12.*y+3.*x));
-   float lawn=grass*(1.-rise(.061,.155,before.r-before.g));
-   float pathLine=1.-rise(.16,.251,before.r-before.b)*rise(.65,.73,before.r);
-   d+=lawn*pathLine*vec2(.0074,.002)*(breeze+.43*gust+.12*sin(7.*t-41.*x-76.*y));
-   d+=limb(p,vec2(.778,.552),vec2(.136,.132),vec2(.753,.738),t,.012);
-   d+=passing(p,t,.018)*zoneMask(p,vec2(.322,.371),vec2(.401,.345));
-   light+=lawn*(.043*gust+.018*breeze);
+   vec3 region=limitsAt(p);
+   light+=region.b*meadowLight(p,t)*1.23;
+   d+=region.r*limb(p,vec2(.778,.552),vec2(.136,.132),vec2(.753,.738),t,.006);
+   d+=passing(p,t,.014)*zoneMask(p,vec2(.322,.371),vec2(.401,.345))*(1.-rise(.572,.646,y));
    shade+=zoneMask(p,vec2(.71,.73),vec2(.13,.028))*(.06+.043*windAt(.757,t));
  }else if(id==1){
    // Airborne sand follows the ascending lee edge, grains are advected along it.
    float ridge=.838-.30*x-.45*x*x;
-   float crest=exp(-abs(y-ridge)*22.)*band(x,.29,.74,.11);
+   float crest=exp(-abs(y-ridge)*22.)*band(x,.29,.688,.076)*rise(.367,.457,y);
    float plume=.57+.28*sin(23.*x+44.*y-3.*t)+.15*sin(y*73.+x*18.-4.*t);
    float fleck=grit(vec2(fract(x-turn)*1420.,fract(y+turn)*774.));
    light+=crest*plume*(.05+.22*fleck);
    float heat=sin(175.*y-6.*t+sin(103.*x+4.*t))+.4*sin(303.*y-3.*t);
-   d.y+=heat*.00156*band(y,.294,.405,.054);
-   d+=passing(p,t,.013)*band(y,.003,.215,.074)*(1.-zoneMask(p,vec2(.274,.226),vec2(.11,.157)));
+   light+=heat*.006*band(y,.294,.405,.054);
+   d+=passing(p,t,.013)*band(y,.003,.16,.048)*(1.-zoneMask(p,vec2(.274,.226),vec2(.11,.157)));
    light+=.008*rise(.65,.88,y)*sin(122.*y+25.*x+4.*t);
  }else if(id==2){
    float distanceBreeze=rise(.44,.94,y);
    float row=sin(14.*x+29.*y-3.*t+.65*sin(t-23.*y));
    d+=stalk(p,t);
-   d+=limb(p,vec2(.78,.19),vec2(.039,.202),vec2(.78,.391),t,.008);
+   d+=limb(p,vec2(.78,.19),vec2(.039,.202),vec2(.78,.391),t,.004)*(1.-rise(.188,.227,y));
    light+=distanceBreeze*.019*row;
    d+=passing(p,t,.011)*(1.-rise(.127,.23,y))*(1.-band(x,.721,.838,.025));
    light+=.024*zoneMask(p,vec2(.38,.377),vec2(.39,.081))*sin(15.*x-t);
@@ -398,24 +393,27 @@ vec3 originalScene(vec2 uv,float t,int id){
    light+=zoneMask(p,vec2(.394,.754),vec2(.56,.189))*(.032*sin(2.*t+14.*x+13.*y));
    light+=.024*rise(.038,.136,before.r-before.b)*sin(t);
    float spindrift=exp(-abs(y-(.43+abs(x-.809)*.91))*27.)*band(x,.67,.839,.10);
-   light+=spindrift*(.058+.043*sin(44.*x-3.*t+sin(80.*y+t)));
+   light+=spindrift*rise(.014,.086,before.r-before.b)*(.036+.031*sin(44.*x-3.*t+sin(80.*y+t)));
  }else if(id==4){
-   float yellow=rise(.137,.315,before.r-before.b);
-   d+=limb(p,vec2(.111,.694),vec2(.255,.267),vec2(.053,.985),t,.029);
-   d+=limb(p,vec2(.905,.562),vec2(.159,.171),vec2(.937,.807),t,.019);
-   d+=limb(p,vec2(.695,.099),vec2(.257,.182),vec2(.964,.134),t,.022);
-   d+=vec2(.005,.001)*breeze*yellow*band(y,.508,.697,.075)*band(x,.21,.55,.051);
-   d+=passing(p,t,.012)*zoneMask(p,vec2(.271,.173),vec2(.309,.275));
+   // Wind bends stems below the heads. Grain, masonry and distant terrain
+   // stay at source coordinates even at the peak of a gust.
+   float flowers=limitsAt(p).r;
+   float tall=1.-rise(.72,.978,y);
+   float head=windAt(x*.36+.014,t)+.127*sin(7.*t-23.*x);
+   float right=windAt(.66+x*.27,t-.21)+.092*sin(6.*t+19.*x);
+   d+=flowers*vec2(.0041,.00072)*mix(head*tall,right*(1.-rise(.567,.78,y)),step(.5,x))*rise(.39,.49,y);
+   d+=flowers*limb(p,vec2(.695,.099),vec2(.257,.182),vec2(.964,.134),t,.007);
+   d+=passing(p,t,.009)*zoneMask(p,vec2(.271,.173),vec2(.309,.275))*(1.-rise(.30,.356,y));
+   light+=.016*band(y,.562,.696,.046)*band(x,.223,.53,.06)*rise(.17,.46,before.r-before.b)*windAt(x,t);
    float road=rise(.65,.818,y)*band(x+.32*y,.796,.924,.036);
    shade+=road*.155*leafShadows(p,t,vec2(.54+.37*x,.009+.44*(y-.64)),3.6);
  }else if(id==5){
    // Do not bend the gate above its waterline, or the near rocks.
-   water=rise(.607,.651,y)*rise(.105,.207,x)*(1.-rise(.826,.94,y)*rise(.365,.43,.82-x))*(1.-rise(.92,.98,x)*rise(.923,.976,y));
-   water*=1.-zoneMask(p,vec2(.708,.611),vec2(.14,.074));
-   water*=1.-zoneMask(p,vec2(.287,.881),vec2(.089,.084));
+   water=limitsAt(p).g;
    d+=limb(p,vec2(.318,.12),vec2(.228,.191),vec2(.073,.032),t,.014);
    d+=limb(p,vec2(.836,.141),vec2(.202,.144),vec2(.99,.026),t,.014);
    d+=limb(p,vec2(.066,.64),vec2(.099,.186),vec2(.0,.82),t,.017);
+   d*=.37*limitsAt(p).r;
    float fog=zoneMask(p,vec2(.348,.521),vec2(.301,.118));
    extra+=fog*vec3(.062,.054,.056)*(.42+.5*sin(t*2.-19.*x+sin(60.*y+t)));
    light+=.093*water*exp(-abs(x-.185)*23.)*sin(334.*y+4.*t+21.*x);
@@ -423,8 +421,9 @@ vec3 originalScene(vec2 uv,float t,int id){
    d+=limb(p,vec2(.363,.057),vec2(.27,.184),vec2(.036,.133),t,.017);
    d+=limb(p,vec2(.142,.79),vec2(.199,.195),vec2(.081,1.),t,.015);
    d+=limb(p,vec2(.076,.304),vec2(.162,.146),vec2(.0,.366),t,.012);
-   float paddy=rise(.502,.688,y)*rise(.132,.24,x)*rise(.49,.748,before.b)*(1.-rise(.773,.89,x));
-   light+=paddy*glimmer(p,t)*1.33;
+   d*=.31*limitsAt(p).r;
+   float paddy=limitsAt(p).g*rise(.50,.699,before.b)*(1.-rise(.042,.12,before.g-before.b));
+   light+=paddy*glimmer(p,t)*.78;
    float haze=rise(.4,.761,before.b)*band(y,.266,.40,.121);
    extra+=haze*vec3(.066,.074,.058)*sin(t*2.-11.*x+sin(45.*y+t));
  }else if(id==7){
@@ -443,15 +442,17 @@ vec3 originalScene(vec2 uv,float t,int id){
    glow=zoneMask(p,vec2(.326,.645),vec2(.056,.082))+.65*zoneMask(p,vec2(.826,.58),vec2(.049,.069))+.5*zoneMask(p,vec2(.516,.548),vec2(.029,.041));
    vec2 fire=p*vec2(1.78,1.);
    float f=.71*flecks(fire,9.,-1.,.053,3.,false)+.75*flecks(fire,5.,-1.,.051,6.,false);
-   extra+=f*rise(.28,.723,y)*vec3(.93,.92,.29);
+   float edge=1.-.84*band(x,.37,.776,.147);
+   extra+=f*rise(.28,.723,y)*vec3(.93,.92,.29)*(.3+.6*edge);
  }else if(id==9||id==14){
    if(id==9){
      d+=limb(p,vec2(.135,.085),vec2(.173,.167),vec2(.001,.165),t,.017);
      d+=limb(p,vec2(.14,.708),vec2(.229,.291),vec2(.048,1.01),t,.014);
      d+=limb(p,vec2(.347,.804),vec2(.259,.193),vec2(.198,1.03),t,.011);
      d+=limb(p,vec2(.87,.824),vec2(.251,.171),vec2(.767,1.02),t,.016);
-     water=rise(.488,.573,y)*rise(.62,.737,x)*rise(.173,.267,before.b-before.r)*(1.-rise(.693,.81,y));
-     d+=passing(p,t,.015)*zoneMask(p,vec2(.637,.176),vec2(.319,.223));
+     d*=.45*limitsAt(p).r;
+     water=limitsAt(p).g*rise(.173,.267,before.b-before.r);
+     d+=passing(p,t,.015)*zoneMask(p,vec2(.637,.176),vec2(.319,.223))*(1.-rise(.29,.372,y));
    }else{
      d+=limb(p,vec2(.31,.053),vec2(.278,.129),vec2(.046,.048),t,.017);
      d+=limb(p,vec2(.94,.829),vec2(.17,.198),vec2(1.014,1.035),t,.018);
@@ -585,16 +586,17 @@ vec3 originalScene(vec2 uv,float t,int id){
    extra+=water*spec*glimmer(p,t)*vec3(1.,.721,.286);
  }else if(id==20){
    // Calm water, near reeds, climbing flowers and unusually deep blue hour clouds.
-   d+=passing(p,t,.014)*zoneMask(p,vec2(.414,.199),vec2(.387,.21));
    d+=limb(p,vec2(.923,.823),vec2(.094,.098),vec2(.827,.991),t,.021);
    d+=limb(p,vec2(.798,.92),vec2(.155,.128),vec2(.677,1.03),t,.017);
    d+=limb(p,vec2(.137,.912),vec2(.17,.133),vec2(.04,1.02),t,.019);
-   water=rise(.497,.532,y)*(1.-rise(.548,.601,x+.36*(y-.569)))*(1.-rise(.781,.89,y));
-   water*=1.-zoneMask(p,vec2(.519,.639),vec2(.107,.046));
+   d*=.4*limitsAt(p).r;
+   d+=passing(p,t,.011)*zoneMask(p,vec2(.414,.175),vec2(.303,.19))*(1.-rise(.28,.353,y));
+   water=limitsAt(p).g;
    glow=zoneMask(p,vec2(.692,.528),vec2(.031,.061))+.58*zoneMask(p,vec2(.914,.409),vec2(.026,.059));
    light+=.047*band(x,.792,.896,.011)*band(y,.594,.647,.009)*sin(t*2.+6.*x);
  }
- d+=water*swash(p,t);
+ // Railings, narrow water gaps and distant roads only get reflected light.
+ if(id!=12&&id!=16)d+=water*swash(p,t)*.63;
  d*=smoothstep(vec2(0.),vec2(.029),min(p,1.-p));
  light+=glimmer(p,t)*water*(id==19?.28:.83);
  bool layered=id==9||id==14||id==15;

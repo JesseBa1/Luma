@@ -25,6 +25,15 @@ vec2 branch(vec2 p,vec2 root,vec2 d,float t,float stiffness,float seed){
  return stiffness*flex*angle*normal*vec2(.5625,1.);
 }
 vec3 plate(vec2 p){return textureLod(photo,p,imageLevel()).rgb;}
+vec3 limitsAt(vec2 p){return textureLod(regions,p,0.).rgb;}
+// Wind changes the angle at which fine blades catch the sun. Leave the
+// underlying pigment at p so that even high contrast grass stays planted.
+float meadowLight(vec2 p,float t){
+ float lane=12.*p.x+21.*p.y+1.18*sin(15.*p.y-3.*p.x+t);
+ float wave=sin(lane-3.*t+.57*sin(2.*t-16.*p.x));
+ float blades=textureLod(photo,p,max(imageLevel(),.6)).g-textureLod(photo,p,3.5).g;
+ return (.017+.031*clamp(.32+4.7*blades,0.,1.))*wave*(.67+.33*windAt(p.x,t));
+}
 // Project the canopy of this actual painting onto the ground, with optical blur.
 float castLeaves(vec2 q,float t,float size,float seed){
  q+=vec2(.019*windAt(q.x+.02,t),.014*windAt(q.x+.115,t));
@@ -106,9 +115,9 @@ vec3 garden(vec2 p,float t,int id){
     d+=branch(p,vec2(.0,.0),vec2(.25,.06),t,.023,0.)*vine*(1.-rise(.15,.27,y));
     d+=branch(p,vec2(.0,.46),vec2(.175,.201),t,.023,2.)*vine*band(y,.49,.712,.045);
     d+=branch(p,vec2(.011,.44),vec2(.059,-.27),t,.016,5.)*vine*band(y,.093,.445,.05);
+    d*=.34*limitsAt(p).r;
     float stone=rise(.726,.743,y)*(1.-rise(.125,.34,x));
-    d+=vec2(.011*windAt(x,t),.006*windAt(x+.058,t))*stone*(1.-.93*band(y,.829,.844,.014));
-    float ocean=band(y,.532,.716,.021)*rise(.046,.14,x)*rise(.293,.38,x+2.5*(y-.515));
+    float ocean=limitsAt(p).g;
     float w=windWater(p,t);
     d+=vec2(w*.0014,sin(280.*y-5.*t+x*20.+w)*.0022)*ocean;
     light+=ocean*(.026*w+.116*rise(.57,.97,w));
@@ -123,32 +132,28 @@ vec3 garden(vec2 p,float t,int id){
     d+=tree*(1.-rise(id==2?.36:.54,id==2?.42:.62,x))*branch(p,vec2(.04,.23),vec2(.49,-.10),t,.021,.4);
     d+=tree*zoneMask(p,vec2(.175,.25),vec2(.20,.245))*branch(p,vec2(.068,.24),vec2(.24,.119),t,.011,4.);
     if(id==10)d+=branch(p,vec2(1.,0.),vec2(-.31,.15),t,.022,1.)*zoneMask(p,vec2(.919,.1),vec2(.265,.35));
+    d*=.39*limitsAt(p).r;
     float turf=rise(.688,.91,y);
-    d+=vec2(.0048,.0013)*turf*(breeze+.26*sin(9.*t-x*58.+23.*y));
-    float edge=(1.-rise(.12,.29,x))+rise(.83,1.,x);
-    d+=vec2(.004,.001)*turf*(breeze+.48*sin(5.*t-63.*x))*edge;
-    light+=turf*.021*sin(5.*x-3.*t+18.*y+1.45*sin(18.*x-2.*t));
+    light+=turf*meadowLight(p,t);
     if(id==2){
       float contact=zoneMask(p,vec2(.173,.82),vec2(.245,.165));
-      d+=contact*vec2(.016,.011)*windAt(x+.04,t);
       shade+=.135*contact*castLeaves(vec2(.047+.83*x,.0+(y-.69)*1.46),t,3.4,3.);
     }else{
       float edgeShadow=rise(.637,.718,y)*(1.-rise(.27,.84,x-.53*(y-.64)));
       shade+=.21*edgeShadow*castLeaves(vec2(.04+.74*x-.26*(y-.69),.04+.97*(y-.7)),t,3.6,2.);
     }
  }else if(id==3){
-    d+=branch(p,vec2(.988,.827),vec2(-.184,-.39),t,.040,.8)*zoneMask(p,vec2(.928,.48),vec2(.125,.386));
-    d+=branch(p,vec2(.924,.988),vec2(-.047,-.283),t,.022,4.)*zoneMask(p,vec2(.95,.83),vec2(.119,.222));
-    d+=branch(p,vec2(.015,1.),vec2(.033,-.237),t,.021,5.)*zoneMask(p,vec2(.018,.862),vec2(.097,.208));
-    d+=vec2(.007,.001)*band(y,.465,.528,.05)*(1.-rise(.17,.33,x))*breeze;
-    float field=rise(.55,.977,y);
-    d+=vec2(.004,.001)*field*(breeze+.32*sin(6.*t-31.*x+y*21.));
-    light+=.042*field*sin(4.*t-14.*x-19.*y+.6*sin(39.*y+.25*sin(14.*x-t)));
+    // Short angular sway about roots. Keep the flower heads almost rigid.
+    float upper=1.-rise(.49,.735,y);
+    float sway=windAt(.93,t-.16*y);
+    vec2 crowntip=vec2(.0042,-.0025)*sway*upper;
+    vec2 bells=vec2(.0023,-.00045)*windAt(x+.12*y,t)*band(y,.669,.79,.152);
+    d+=limitsAt(p).r*(crowntip+bells);
+    light+=rise(.55,.86,y)*meadowLight(p,t);
  }else if(id==4){
     d+=branch(p,vec2(.03,.0),vec2(.71,.19),t,.031,1.)*zoneMask(p,vec2(.27,.096),vec2(.333,.364));
     d+=branch(p,vec2(.0,.15),vec2(.15,.491),t,.023,2.)*zoneMask(p,vec2(.06,.51),vec2(.20,.405));
-    d+=branch(p,vec2(.05,.81),vec2(.32,.05),t,.018,3.)*zoneMask(p,vec2(.173,.86),vec2(.237,.242));
-    d.x+=.004*breeze*rise(.6,.9,y)*(1.-rise(.80,.898,x));
+    d*=.26*limitsAt(p).r;
     float wall=band(x,.912,.943,.012);
     shade+=.23*wall*castLeaves(vec2((x-.90)*2.+.08,y*.79),t,3.5,4.);
     light+=.04*(1.-wall)*rise(.32,.93,y)*windAt(x+.17*y,t);
@@ -195,11 +200,22 @@ vec3 garden(vec2 p,float t,int id){
     d+=branch(p,vec2(.93,-.05),vec2(-.655,.132),t,.026,0.)*zoneMask(p,vec2(.691,.015),vec2(.293,.155));
     d+=branch(p,vec2(.975,-.02),vec2(-.372,.227),t,.021,4.)*zoneMask(p,vec2(.858,.171),vec2(.207,.14));
     d+=branch(p,vec2(1.,.22),vec2(-.137,.095),t,.023,1.)*zoneMask(p,vec2(.954,.29),vec2(.124,.213));
-    d.x+=.005*breeze*zoneMask(p,vec2(.045,.924),vec2(.197,.382));
-    light+=.026*windWater(p,t)*zoneMask(p,vec2(.805,.970),vec2(.216,.062));
+    d*=.43*limitsAt(p).r;
+    light+=.022*windWater(p,t)*limitsAt(p).g;
  }
  d*=smoothstep(vec2(0.),vec2(.029),min(p,1.-p));
  vec3 c=plate(p-d);
+ if(id==3&&dot(d,d)>0.){
+    // Pink petals and green stems occlude the mauve hill. Only exchange
+    // samples if either the current or the incoming pixel is a flower.
+    vec3 fixedPaint=plate(p);
+    float pink=max(c.r-c.g,fixedPaint.r-fixedPaint.g);
+    float stem=max(c.g-c.b,fixedPaint.g-fixedPaint.b);
+    float bell=max(c.b-c.g,fixedPaint.b-fixedPaint.g);
+    float pigment=max(rise(.075,.116,pink),rise(.018,.086,stem));
+    if(y>.62)pigment=rise(.023,.084,bell);
+    c=mix(fixedPaint,c,pigment);
+ }
  if(id==7)c=wetGlass(p,c,glass,12.,zoneMask(p,vec2(.939,.301),vec2(.32,.46)));
  if(id==1||id==6||id==7||id==8||id==10)c=mix(vec3(dot(c,vec3(.29,.58,.13))),c,id==1?.805:.866);
  return c*(1.-shade*vec3(1.,.872,.64))+light*(id==6?vec3(.42,.93,.97):vec3(1.,.984,.825));

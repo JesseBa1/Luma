@@ -1,4 +1,4 @@
-﻿#define AppVersion "7.1.0"
+﻿#define AppVersion "7.1.1"
 [Setup]
 AppId=JesseBa1.Luma
 AppName=Luma 流景

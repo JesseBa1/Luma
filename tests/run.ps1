@@ -1,4 +1,4 @@
-param([ValidateSet('scenes','interface','displays','water','smoke')][string]$Suite='interface')
+param([ValidateSet('scenes','interface','displays','water','ground','smoke')][string]$Suite='interface')
 $ErrorActionPreference='Stop'
 $project=Split-Path $PSScriptRoot
 $out=Join-Path ([IO.Path]::GetTempPath()) ("Luma-"+$Suite+"-"+[Guid]::NewGuid().ToString('N'))

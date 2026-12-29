@@ -67,12 +67,6 @@ float density(vec2 p,float level){
 float penumbra(vec2 p,vec2 offset,float level){
   return density(p-offset,level)-density(p,level);
 }
-vec2 grassWind(vec2 p,float t){
-  float g=air(p.x+.21*p.y,t-.08)-.15;
-  float swish=.27*sin(7.*t-21.*p.x+27.*p.y)+.15*sin(11.*t-51.*p.x+36.*p.y);
-  swish*=.15+.85*frontAt(p.x+.21*p.y,t-.09);
-  return vec2(.0062*(g+swish),.0015*(g-swish));
-}
 float silverWater(vec2 p,float t){
   float y=p.y*274.;
   float u=sin(y+4.*t+2.4*sin(17.*p.x+1.4*y*.1-3.*t));
@@ -139,8 +133,7 @@ vec3 stillLife(vec2 p,float t,int id){
     float sky=rise(.406,.576,x)*(1.-rise(.334,.416,y))*rise(.08,.205,y+.39*(x-.603));
     d.x+=sky*(.008*sin(t-.9)+.0018*sin(2.*t+4.*y));
     float ground=rise(.558+.148*x,.753+.081*x,y)*rise(.063,.17,x+.3*(y-.72));
-    d+=grassWind(p,t)*ground*open;
-    d+=fieldAt(p,.492,.873,.089,.135)*vec2(.006,.002)*air(.54,t);
+    light+=meadowLight(p,t)*ground*open;
     float cloud=stir(t,1.65+2.75*x+1.36*y,.26);
     light-=.068*rise(.505,.77,y)*cloud*open;
     light-=.048*fieldAt(p,.201,.769,.055,.042)*open;
@@ -158,13 +151,13 @@ vec3 stillLife(vec2 p,float t,int id){
     d.y-=.0023*inhale(t,10.,.26)*fieldAt(p,.512,.742,.07,.073);
     d.y+=.0016*stir(t,1.71,.114)*fieldAt(p,.579,.695,.058,.033);
     d.y-=.00265*inhale(t,11.,2.)*fieldAt(p,.836,.673,.084,.086);
-    d+=hinge(p,vec2(.741,.638),.026*stir(t,1.77,.13)-.017*stir(t,1.98,.085))*fieldAt(p,.765,.543,.052,.112);
+    d+=hinge(p,vec2(.741,.638),.026*stir(t,1.77,.13)-.017*stir(t,1.98,.085))*fieldAt(p,.765,.543,.052,.112)*rise(.484,.499,y);
     float slope=rise(.572-.31*x,.765-.273*x,y)*(1.-rabbit);
-    d+=grassWind(p,t)*slope;
-    d+=fieldAt(p,.163,.655,.267,.311)*quietBough(p,vec2(.06,1.),vec2(.238,-.439),t,.017,1.);
-    d+=fieldAt(p,.061,.465,.142,.233)*quietBough(p,vec2(.012,.856),vec2(.053,-.46),t,.016,1.);
+    light+=meadowLight(p,t)*slope*.64;
+    d+=fieldAt(p,.163,.655,.267,.311)*quietBough(p,vec2(.06,1.),vec2(.238,-.439),t,.008,1.)*rise(.51,.64,y);
+    d+=fieldAt(p,.061,.465,.142,.233)*quietBough(p,vec2(.012,.856),vec2(.053,-.46),t,.007,1.)*rise(.43,.56,y);
     float fog=fieldAt(p,.199,.36,.248,.093);
-    d.x+=fog*(.021*sin(t-.1)+.004*sin(2.*t-18.*y));
+    // Mist changes translucency over a stationary slope.
     light+=fog*.048*sin(t-9.*x+4.*y);
     warmth+=.055*stir(t,3.17,.64)*fieldAt(p,.757,.567,.074,.131)*rise(.43,.81,raw.r);
     warmth+=.038*sun*rise(.32,.71,y)+.06*fieldAt(p,.212,.232,.301,.28)*cos(t-.7);
@@ -290,7 +283,7 @@ vec3 stillLife(vec2 p,float t,int id){
     d.y+=.0012*ripple*pond;
     float lawn=rise(.458,.564,y)*rise(.13,.223,x);
     float dog=boxAt(p,.021,.422,.684,.905,.032);
-    d+=grassWind(p,t)*lawn*.42*(1.-dog);
+    light+=meadowLight(p,t)*lawn*.42*(1.-dog);
     float ground=lawn*band(y-.148*x,.527,.814,.137)*(1.-dog);
     vec2 diagonal=vec2(.026,.010)*season+vec2(.009,.004)*air(.375,t-.19);
     light+=.78*ground*penumbra(p,driftUV*.68+diagonal,3.36);
