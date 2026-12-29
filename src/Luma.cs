@@ -7,21 +7,26 @@ using System.Runtime.InteropServices;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
+[assembly: System.Reflection.AssemblyVersion("7.1.0.0")]
+
 class Paper : Form {
     protected override bool ShowWithoutActivation { get { return true; } }
-    public Paper(){
+    public readonly string Target, Ticket;
+    public WebView2 Browser;
+    public Paper(DisplayTarget display,string ticket){
+        Target=display.Id;Ticket=ticket;
         ShowInTaskbar=false;FormBorderStyle=FormBorderStyle.None;
-        StartPosition=FormStartPosition.Manual;Bounds=Screen.PrimaryScreen.Bounds;
+        StartPosition=FormStartPosition.Manual;Bounds=display.Bounds;
         BackColor=Color.FromArgb(16,18,23);
     }
 }
-class Luma : Form {
+partial class Luma : Form {
     static string root=AppDomain.CurrentDomain.BaseDirectory;
     static string data=Path.Combine(root,"data");
     const string site="https://luma.local/";
     CoreWebView2Environment env;
-    WebView2 editor,paper;
-    Paper surface;
+    WebView2 editor;
     NotifyIcon tray;
     bool quit,full;
 #if !QA
@@ -38,7 +43,7 @@ class Luma : Form {
 #endif
     Rectangle last;
     FormWindowState oldState;
-    Timer timeout=new Timer{Interval=20000};
+    readonly Timer topology=new Timer{Interval=550};
     [DllImport("user32.dll")]static extern bool SetProcessDpiAwarenessContext(IntPtr value);
     [DllImport("user32.dll")]static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")]static extern bool ShowWindow(IntPtr h,int n);
@@ -50,9 +55,9 @@ class Luma : Form {
         data=Path.Combine(root,"test-profile");
 #else
         bool first;
-        using(var mutex=new System.Threading.Mutex(true,"Local\\Luma.Scenery.785102.v7",out first)){
+        using(var mutex=new System.Threading.Mutex(true,"Local\\Luma.Scenery.785102.v7.1",out first)){
             if(!first){
-                var wnd=FindWindow(null,"Luma 流景 · V7");
+                var wnd=FindWindow(null,"Luma 流景 · V7.1");
                 if(wnd!=IntPtr.Zero){ShowWindow(wnd,9);SetForegroundWindow(wnd);}
                 return;
             }
@@ -68,7 +73,7 @@ class Luma : Form {
 #endif
     }
     public Luma(){
-        Text="Luma 流景 · V7";BackColor=Color.White;
+        Text="Luma 流景 · V7.1";BackColor=Color.White;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.CenterScreen;
         var work=Screen.PrimaryScreen.WorkingArea;
@@ -79,18 +84,20 @@ class Luma : Form {
         int width=Math.Min((int)(988*scale),Math.Min(work.Width-30,Math.Max((int)(720*scale),(int)(height*1.24))));
         Size=new Size(width,height);
         MaximizedBounds=work;
-        tray=new NotifyIcon{Text="Luma 流景 · V7",Icon=Icon};
+        tray=new NotifyIcon{Text="Luma 流景 · V7.1",Icon=Icon};
         var menu=new ContextMenuStrip();
-        menu.Items.Add("打开流景 V7",null,(a,b)=>Reveal());
-        menu.Items.Add("停止动态壁纸",null,(a,b)=>{Stop("stopped");Reveal();});
+        menu.Items.Add("打开流景 V7.1",null,(a,b)=>Reveal());
+        menu.Items.Add("停止所有动态壁纸",null,(a,b)=>{StopAll();Reveal();});
         menu.Items.Add("退出流景",null,(a,b)=>{quit=true;Close();});
         tray.ContextMenuStrip=menu;tray.DoubleClick+=(a,b)=>Reveal();
         Shown+=async(a,b)=>{
-            int corner=2;DwmSetWindowAttribute(Handle,33,ref corner,4);
+            int corner=2,noBorder=-2;
+            DwmSetWindowAttribute(Handle,33,ref corner,4);
+            DwmSetWindowAttribute(Handle,34,ref noBorder,4);
             try{
                 var options=new CoreWebView2EnvironmentOptions("--disable-features=CalculateNativeWinOcclusion --disable-background-timer-throttling");
                 env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(data,"runtime"),options);
-                editor=await CreateView(this,false);
+                editor=await CreateView(this,null);
             }catch(Exception ex){
                 Log(ex.ToString());
 #if !QA
@@ -99,43 +106,39 @@ class Luma : Form {
                 Close();
             }
         };
-        timeout.Tick+=(a,b)=>Stop("failed");
+        topology.Tick+=(a,b)=>{topology.Stop();RefreshScreens(true);};
         Resize+=(a,b)=>{
             if(WindowState!=FormWindowState.Minimized&&IsHandleCreated)
                 UpdateFrame(ScreenScale(),Screen.FromHandle(Handle).WorkingArea);
+            Send(editor,WindowState==FormWindowState.Maximized?"maximized":"windowed");
             Send(editor,WindowState==FormWindowState.Minimized?"hide":"show");
         };
         VisibleChanged+=(a,b)=>Send(editor,Visible?"show":"hide");
         FormClosing+=(a,b)=>{
-            if(!quit&&surface!=null&&b.CloseReason==CloseReason.UserClosing){
+            if(!quit&&HasPlayers&&b.CloseReason==CloseReason.UserClosing){
                 b.Cancel=true;Hide();return;
             }
-            quit=true;Stop("stopped");tray.Dispose();
+            quit=true;topology.Dispose();StopAll();tray.Dispose();CancelUpdate();
         };
     }
     [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr hwnd);
     float ScreenScale(){return Math.Max(1f,GetDpiForWindow(Handle)/96f);}
     void UpdateFrame(float factor,Rectangle work){
         MinimumSize=new Size(Math.Min(work.Width,(int)(620*factor)),Math.Min(work.Height,(int)(490*factor)));
-        int border=full||WindowState==FormWindowState.Maximized?0:(int)Math.Ceiling(6*factor);
-        if(Padding.Left!=border)Padding=new Padding(border);
+        Padding=Padding.Empty;
     }
-    static int EdgeAt(Point p,Size s,int n){
-        int grab=3*n;
-        if(p.Y<n||p.Y<grab&&(p.X<n||p.X>=s.Width-n))
-            return p.X<grab?13:p.X>=s.Width-grab?14:12;
-        if(p.Y>=s.Height-n||p.Y>=s.Height-grab&&(p.X<n||p.X>=s.Width-n))
-            return p.X<grab?16:p.X>=s.Width-grab?17:15;
-        return p.X<n?10:p.X>=s.Width-n?11:1;
+    [DllImport("user32.dll")]static extern bool ReleaseCapture();
+    [DllImport("user32.dll")]static extern IntPtr SendMessage(IntPtr h,uint message,IntPtr w,IntPtr l);
+    void StartResize(string edge){
+        int hit;
+        if(full||WindowState!=FormWindowState.Normal||!Int32.TryParse(edge,out hit)||hit<10||hit>17)return;
+        var point=Cursor.Position;
+        ReleaseCapture();
+        SendMessage(Handle,0x00a1,(IntPtr)hit,(IntPtr)((point.Y<<16)|(point.X&0xffff)));
     }
     protected override void WndProc(ref Message m){
-        if(m.Msg==0x84&&!full&&WindowState==FormWindowState.Normal&&Padding.Left>0){
-            long xy=m.LParam.ToInt64();
-            var p=PointToClient(new Point((short)(xy&65535),(short)((xy>>16)&65535)));
-            int hit=EdgeAt(p,ClientSize,Padding.Left);
-            if(hit!=1){m.Result=(IntPtr)hit;return;}
-        }
         base.WndProc(ref m);
+        if(m.Msg==0x007e&&!quit&&topology!=null){topology.Stop();topology.Start();} // WM_DISPLAYCHANGE
         if(m.Msg==0x02E0&&IsHandleCreated){
             var work=Screen.FromHandle(Handle).WorkingArea;
             MaximizedBounds=work;UpdateFrame(ScreenScale(),work);
@@ -150,8 +153,10 @@ class Luma : Form {
     static void Send(WebView2 target,string message){
         if(target!=null&&!target.IsDisposed&&target.CoreWebView2!=null)target.CoreWebView2.PostWebMessageAsString(message);
     }
-    async Task<WebView2> CreateView(Form container,bool isPaper){
+    async Task<WebView2> CreateView(Form container,Paper player){
+        bool isPaper=player!=null;
         var web=new WebView2{Dock=DockStyle.Fill,DefaultBackgroundColor=BackColor};
+        if(isPaper)player.Browser=web;
         container.Controls.Add(web);
         await web.EnsureCoreWebView2Async(env);
         var c=web.CoreWebView2;
@@ -172,14 +177,14 @@ class Luma : Form {
         c.WebMessageReceived+=(a,e)=>{
             if(!e.Source.StartsWith(site,StringComparison.Ordinal))return;
             string msg=e.TryGetWebMessageAsString();
-            BeginInvoke((Action)(()=>{if(!quit)HandleMessage(isPaper,msg);}));
+            BeginInvoke((Action)(()=>{if(!quit)HandleMessage(player,msg);}));
         };
         c.ProcessFailed+=(a,e)=>{
             Log(e.ProcessFailedKind.ToString());
             if(isPaper&&e.ProcessFailedKind==CoreWebView2ProcessFailedKind.RenderProcessExited)
-                BeginInvoke((Action)(()=>{if(paper==web)Stop("failed");}));
+                BeginInvoke((Action)(()=>{if(!quit)PlayerFailed(player);}));
         };
-        c.Navigate(site+"index.html"+(isPaper?"?wall":""));
+        c.Navigate(site+"index.html"+(isPaper?"?wall="+player.Ticket:""));
         return web;
     }
 #if QA
@@ -206,7 +211,9 @@ class Luma : Form {
             };
         }finally{defer.Complete();}
     }
-    async void HandleMessage(bool isPaper,string msg){
+    async void HandleMessage(Paper player,string msg){
+        bool isPaper=player!=null;
+        if(isPaper&&!Owns(player))return;
 #if QA
         if(msg.StartsWith("thumb:")||msg.StartsWith("frame:")){
             var fields=msg.Split(':');
@@ -220,29 +227,29 @@ class Luma : Form {
             Size=new Size(int.Parse(fields[1]),int.Parse(fields[2]));
             return;
         }
+        if(!isPaper&&msg=="qa:bounds"){
+            Send(editor,"bounds:"+editor.Bounds.Equals(ClientRectangle));return;
+        }
+        if(!isPaper&&TestScreenMessage(msg))return;
         if(msg=="loaded"){await editor.ExecuteScriptAsync(File.ReadAllText(Path.Combine(root,"test.js")));return;}
         if(msg.StartsWith("shot-")){
             using(var f=File.Create(Path.Combine(root,msg+".png")))
-                await (isPaper?paper:editor).CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);
+                await (isPaper?player.Browser:editor).CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);
             return;
         }
         if(msg=="finish"){quit=true;Close();return;}
 #endif
         if(msg.StartsWith("error:")||msg.StartsWith("log:"))Log(msg);
         if(isPaper){
-            if(msg=="ready"){
-                timeout.Stop();
-#if !QA
-                tray.Visible=true;
-#endif
-                Send(editor,"active");
-#if QA
-                await paper.ExecuteScriptAsync("setTimeout(()=>host('shot-wall'),500)");
-#endif
-            }
-            if(msg.StartsWith("error:"))Stop("failed");
+            if(msg=="ready")PlayerReady(player);
+            if(msg.StartsWith("error:"))PlayerFailed(player);
             return;
         }
+        if(msg.StartsWith("edge:")){StartResize(msg.Substring(5));return;}
+        if(msg=="displays"){RefreshScreens(false);return;}
+        if(msg.StartsWith("apply:")){await ApplyToDisplay(msg);return;}
+        if(msg.StartsWith("stop:")){StopOne(msg.Substring(5),"stopped");return;}
+        if(msg.StartsWith("update:")){await HandleUpdate(msg);return;}
         switch(msg){
             case "dark":case "light":
                 BackColor=msg=="dark"?Color.FromArgb(21,25,30):Color.White;break;
@@ -254,31 +261,6 @@ class Luma : Form {
                 if(!full){oldState=WindowState;WindowState=FormWindowState.Normal;last=Bounds;full=true;Padding=new Padding(0);Bounds=Screen.FromHandle(Handle).Bounds;}break;
             case "restore":
                 if(full){full=false;Bounds=last;WindowState=oldState;UpdateFrame(ScreenScale(),Screen.FromHandle(Handle).WorkingArea);}break;
-            case "apply":
-                try{
-#if !QA
-                    if(!ClaimPlayback()){Send(editor,"oldVersion");return;}
-#endif
-                    timeout.Start();
-                    if(surface!=null){Send(paper,"refresh");return;}
-                    surface=new Paper();
-                    Desktop.Attach(surface);
-                    paper=await CreateView(surface,true);
-                    surface.FormClosed+=(sender,args)=>{
-                        if(!quit&&surface==sender)BeginInvoke((Action)(()=>{if(surface==sender){surface=null;Stop("failed");}}));
-                    };
-                }catch(Exception ex){Log(ex.ToString());Stop("failed");}
-                break;
-            case "stop":Stop("stopped");break;
         }
     }
-    void Stop(string msg){
-        timeout.Stop();tray.Visible=false;
-        if(surface!=null){surface.Dispose();surface=null;paper=null;}
-#if !QA
-        if(playback!=null){playback.Dispose();playback=null;}
-#endif
-        if(!quit)Send(editor,msg);
-    }
 }
-

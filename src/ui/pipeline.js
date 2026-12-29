@@ -111,16 +111,15 @@ function attachPan(){
   const area=one('.overlay');
   area.onpointerdown=e=>{
     if(!item?.blob||working||e.target.closest('button')||e.button!==0)return;
-    const rect=area.getBoundingClientRect(),ratio=screen.width/screen.height;
+    const rect=area.getBoundingClientRect(),ratio=targetRatio();
     pan={x:e.clientX,y:e.clientY,pos:cropOrigin(item,ratio),width:rect.width/Math.min(1,ratio*item.h/item.w),height:rect.height/Math.min(1,item.w/(ratio*item.h))};
     area.setPointerCapture(e.pointerId);
   };
   area.onpointermove=e=>{
     if(!pan)return;
     item.anchor=[pan.pos[0]+(pan.x-e.clientX)/pan.width,pan.pos[1]+(pan.y-e.clientY)/pan.height];
-    item.anchor=cropOrigin(item,screen.width/screen.height);dirty=true;
+    item.anchor=cropOrigin(item,targetRatio());dirty=true;
   };
   area.onlostpointercapture=()=>{if(pan){pan=null;if(item?.anchor){persist();update()}}};
   area.ondblclick=e=>{if(item?.blob&&!e.target.closest('button')){delete item.anchor;dirty=true;persist();update()}};
 }
-

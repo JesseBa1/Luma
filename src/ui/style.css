@@ -13,7 +13,7 @@ body{margin:0;position:relative;height:100vh;isolation:isolate;overflow:hidden;f
  background:linear-gradient(130deg,#678393,#4c675a);display:flex;flex-direction:column;user-select:none}
 #aura,.frost{position:fixed;pointer-events:none;inset:0;width:100vw;height:100vh;z-index:-2}
 #aura{object-fit:cover;transform:scale(1.16);filter:blur(clamp(26px,4.5vw,80px)) saturate(1.38)}
-.frost{z-index:-1;background:linear-gradient(126deg,#fff3,transparent 48%,#c8ffe42e),linear-gradient(171deg,var(--wash),var(--shade));box-shadow:inset 0 1px #ffffff4a,inset 0 0 0 1px #ffffff24}
+.frost{z-index:-1;background:linear-gradient(126deg,#fff3,transparent 48%,#c8ffe42e),linear-gradient(171deg,var(--wash),var(--shade));box-shadow:inset 0 1px #ffffff4a,inset 0 0 0 1px #ffffff0b}
 .dark .frost{background:radial-gradient(85% 100% at 82% -25%,#1232423b,transparent 92%),linear-gradient(135deg,#07101c59,#13172517 40%,#0f1d290a),linear-gradient(174deg,#0b1723a6 8%,#080f1a6e 49%,#080d17a8 91%)}
 button,select{appearance:none;display:inline-flex;justify-content:center;align-items:center;gap:8px;border:0;outline:0;white-space:nowrap;
  position:relative;border-radius:11px;height:35px;padding:0 13px;color:inherit;font:inherit;font-weight:500;cursor:pointer;background:transparent;
@@ -32,7 +32,7 @@ header button{app-region:no-drag;font-size:13px}
 header strong{margin:-2px 0 0 4px;font-size:22px;font-weight:650;letter-spacing:-.8px}
 .brand{font-size:13px;letter-spacing:1px;margin:3px 0 0 3px}
 .system{gap:2px;border-left:1px solid var(--line);padding-left:9px;margin-left:3px}
-.system button,#theme,#fold,.pages button{width:34px;height:32px;padding:0;color:var(--secondary)}
+.system button,#theme,#about,#fold,.pages button{width:34px;height:32px;padding:0;color:var(--secondary)}
 #close:hover{background:#d04c59ba;color:white}
 #stop{color:#ffceb7}.dark #stop:hover{background:#ffd2ca1a}body:not(.dark) #stop{color:#8c3021}
 .glass,select,:is(#tabs,#atlasTabs) button.active,.catalog #library{background:var(--pane);backdrop-filter:blur(19px) saturate(155%);
@@ -96,7 +96,8 @@ dialog .row:last-child{justify-content:end;gap:10px}dialog button{height:36px}
 @keyframes spin{to{transform:rotate(1turn)}}
 #drop{inset:9px;border:2px dashed var(--accent);background:var(--veil);color:var(--accent);font-size:19px;border-radius:14px;backdrop-filter:blur(24px)}
 .immersive #stage,.wall #stage{position:fixed;inset:0;width:100vw;height:100vh;z-index:5;border-radius:0;box-shadow:none;background:#07101a}
-.immersive #view,.wall #view{object-fit:contain}
+.immersive #view{object-fit:contain}
+.wall #view{object-fit:fill}
 .immersive .overlay{opacity:0;transition:opacity .3s}
 .immersive.moving .overlay{opacity:1}
 .immersive:not(.moving),.immersive:not(.moving) .overlay{cursor:none}
@@ -171,7 +172,7 @@ body:not(.immersive,.moving,.paused) #stage:hover .tools:not(:focus-within){opac
 @media(max-width:720px),(max-height:544px){
  .browse{gap:5px}.pages{gap:6px}.pages button{height:26px;width:26px}
  .custom #export span,#library span,#tabs button span,#atlasTabs button span{display:none}
- .logo{width:27px;height:27px}.system{padding-left:4px}.system button,#theme{width:29px}
+ .logo{width:27px;height:27px}.system{padding-left:4px}.system button,#theme,#about{width:29px}
  #pick{padding:0 10px}.detail button{padding:0 9px}.card em{font-size:9px;padding:1px 3px}
  .detail #meta{font-size:11px}.card span{font-size:11px}
 }
@@ -182,7 +183,7 @@ body:not(.immersive,.moving,.paused) #stage:hover .tools:not(:focus-within){opac
  .card span{font-size:11px;padding:17px 5px 5px}
  .detail button{font-size:12px;height:30px;padding:0 9px}.detail{gap:4px}
  #stage{border-radius:12px}.tools{padding:9px 5px 4px}.live{font-size:10px;top:8px;left:8px;padding:4px 8px}
- header{padding-right:6px}.system{gap:0}.system button,#theme{width:26px}header button{padding:0 5px;height:28px;font-size:12px}
+ header{padding-right:6px}.system{gap:0}.system button,#theme,#about{width:26px}header button{padding:0 5px;height:28px;font-size:12px}
  #atlas{padding:4px 9px 11px}#atlas>.row{height:37px;margin:0 0 4px}
  #atlasCards{max-height:calc(93vh - 61px);grid-auto-rows:clamp(46px,16vh,66px)}
  #atlasCards .card span{font-size:10px;padding:15px 2px 4px}
@@ -214,3 +215,40 @@ body:not(.immersive) .tools:has(:focus-visible){opacity:1}
 .narrowStage:not(.immersive) #stage .tools button{width:24%;height:24px;min-width:0}
 .narrowStage:not(.immersive) #stage .tools svg{width:15px;height:15px}
 .narrowStage:not(.immersive) #stage .live{font-size:9px;top:5px;left:5px;padding:3px 6px;gap:4px}
+
+/* Invisible hit zones over the painting. The native host has no exposed padding. */
+.grip{position:fixed;z-index:60;app-region:no-drag}
+:is(.maximized,.immersive,.wall) .grip{display:none}
+#screens{width:min(486px,94vw);max-height:93vh}
+#screens h2,#updates h2{margin:0}
+#screenClose,#aboutClose{height:28px;width:28px;padding:0;color:var(--secondary)}
+#screenHint,#updateStatus{font-size:13px;margin:8px 0 16px}
+#screenHint{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#targets{display:grid;gap:9px;margin:0 -3px 15px;padding:3px;max-height:49vh;overflow:auto}
+#targets button{background:var(--muted);text-align:left;justify-content:start;min-width:0;width:100%;height:auto;padding:12px;gap:15px;border:1px solid var(--line);border-radius:14px}
+#targets button[aria-pressed=true]{background:var(--tint);border-color:var(--accent);box-shadow:inset 0 1px 0 var(--rim)}
+#targets button:hover{box-shadow:inset 0 0 0 1px var(--edge)}
+#targets .mini{width:110px;height:63px;display:grid;flex:none;place-items:center}
+#targets canvas{border-radius:6px;max-width:110px;max-height:63px;box-shadow:0 2px 5px #09111533}
+#targets span.info{min-width:0;flex:1}
+#targets b,#targets small{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#targets small{color:var(--secondary);font-size:12px;margin-top:3px}
+#targets .tick{width:17px;height:17px;flex:none;border-radius:50%;border:1px solid var(--secondary)}
+#targets [aria-pressed=true] .tick{border:5px solid var(--accent)}
+#stopHere{font-size:13px;padding:0 8px}
+#updates{max-height:94vh;width:min(428px,94vw)}
+#aboutTitle small{font-size:13px;color:var(--secondary);font-weight:400}
+#updates .links{margin:9px 0 15px;padding-bottom:9px;border-bottom:1px solid var(--line);gap:4px}
+.links button{padding:0 4px;color:var(--accent);font-size:13px}
+#releaseNotes{white-space:pre-line;overflow:auto;max-height:23vh;overflow-wrap:anywhere;color:var(--secondary);font-size:12px;line-height:1.7;margin-bottom:16px}
+@media(max-height:490px),(max-width:490px){
+ #screens,#updates{padding:12px 15px}
+ #targets{gap:6px;margin-bottom:9px;max-height:calc(92vh - 145px)}
+ #targets button{padding:6px 8px;gap:9px}
+ #targets .mini{width:77px;height:49px}
+ #targets canvas{max-width:77px;max-height:49px}
+ #targets small{font-size:11px;margin-top:1px}
+ #screenHint{margin:5px 0 9px}
+ #about,#theme,.system button{width:25px}
+}
+@media(max-width:635px){#pick span{display:none}}

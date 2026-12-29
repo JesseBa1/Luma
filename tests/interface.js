@@ -19,7 +19,9 @@ async function toTab(k){$('tabs').children[k].click();await ready()}
 
 const test=(ok,label)=>{if(!ok)throw Error(label);host('pass '+label)};
 const change=(id,value)=>{$(id).value=value;$(id).dispatchEvent(new Event('change'))};
-const res=(w,h)=>{Object.defineProperties(screen,{width:{value:w,configurable:true},height:{value:h,configurable:true}});window.dispatchEvent(new Event('resize'));dirty=true};
+const res=async(w,h)=>{
+  host('qa:screens:screen,1,0,0,'+w+','+h+',1,0');await wait(330);
+};
 try{
  const start=[screen.width,screen.height];host('screen '+start);
  test(item.idyll===1,'first');
@@ -36,12 +38,12 @@ try{
  await click('theme');await shot("light7");await click('theme');await click('full');await wait(2000);await shot('immersive');key('Escape');await wait(300);
  await load(collection[9]);await click('export');change("aspect","screen");await shot('proof7');await exportLoop();await wait(440);
  await vp(620,490);for(let j=0;j<4;j++)host('zoom+');await shot('small7');await click('library');$('atlasTabs').children[1].click();await shot('smallGrid7');$('atlasCards').lastChild.click();await ready();test(item.src===sample.src&&tab===1,'small train');
- res(1080,1920);await shot("pSmall");await click("export");change("aspect","screen");change("quality","720");await shot("pExport");await exportLoop();await wait(520);
- host('zoom0');await vp(988,818);await load(petScenes[1]);await shot("portrait7");res(1920,1080);await shot('horiz7');
+ await res(1080,1920);await shot("pSmall");await click("export");change("aspect","screen");change("quality","720");await shot("pExport");await exportLoop();await wait(520);
+ host('zoom0');await vp(988,818);await load(petScenes[1]);await shot("portrait7");await res(1920,1080);await shot('horiz7');
  await load(companions[6]);await wait(510);await shot('cats');
  await load(gardens[6]);await shot('loft');
  await load(collection[15]);await shot('rainMetro');
- await vp(740,525);await shot('midsmall');await vp(988,818);res(...start);
+ await vp(740,525);await shot('midsmall');await vp(988,818);await res(...start);
  const blob=await(await fetch('still/14.png')).blob();ingest(new File([blob],'我的两只小狗在午睡 · 旅行记忆 夏天的红色沙发.png',{type:'image/png'}));await ready();
  host("pet classification "+JSON.stringify([item.category,item.indoor,item.mode,cardList.map(o=>o.mode)]));await shot('own7');
  test(item.category===3&&item.indoor&&cardList.length===5&&item.mode===34,'indoor options');

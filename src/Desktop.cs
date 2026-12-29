@@ -21,16 +21,18 @@ static class Desktop {
     static Form testSurface;
     static Panel iconLayer;
 #endif
-    public static void Attach(Form child) {
+    public static void Attach(Form child,Rectangle bounds) {
+        // Desktop parents cover the virtual desktop. A display to the left
+        // or above the primary display has a negative screen-space origin.
         IntPtr parent=Zero,after=Zero;
-        Rectangle bounds=Screen.PrimaryScreen.Bounds;
 #if QA
         // A fresh desktop without Explorer. No shell discovery or messages in this build.
         if(testSurface==null) {
-            testSurface=new Form{FormBorderStyle=FormBorderStyle.None,Bounds=bounds,StartPosition=FormStartPosition.Manual};
+            testSurface=new Form{FormBorderStyle=FormBorderStyle.None,Bounds=Rectangle.Union(SystemInformation.VirtualScreen,bounds),StartPosition=FormStartPosition.Manual};
             iconLayer=new Panel{Size=new Size(1,1)};
             testSurface.Controls.Add(iconLayer);testSurface.Show();
         }
+        testSurface.Bounds=Rectangle.Union(testSurface.Bounds,bounds);
         parent=testSurface.Handle;after=iconLayer.Handle;
 #else
         IntPtr prog=FindWindow("Progman",null),unused;
@@ -57,9 +59,9 @@ static class Desktop {
         SetParent(hwnd,parent);
         if(GetParent(hwnd)!=parent)throw new Exception("无法挂载壁纸窗口");
         Point pos=bounds.Location;
-        ScreenToClient(parent,ref pos);
+        if(!ScreenToClient(parent,ref pos))throw new Exception("无法转换屏幕位置");
         if(!SetWindowPos(hwnd,after,pos.X,pos.Y,bounds.Width,bounds.Height,0x30))throw new Exception("壁纸定位失败");
-        child.Show();
+        if(!child.Visible)child.Show();
         if(!SetWindowPos(hwnd,after,pos.X,pos.Y,bounds.Width,bounds.Height,0x50)||GetParent(hwnd)!=parent)
             throw new Exception("壁纸层已失效");
     }

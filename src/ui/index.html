@@ -14,6 +14,7 @@
 <button id="back" hidden title="返回我的图片"><i data-icon="image"></i><span>我的图片</span></button>
 <button id="pick" class="glass"><i data-icon="upload"></i><span>导入图片</span></button><input hidden type="file" id="file" accept="image/png,image/jpeg,image/webp,image/bmp">
 <button id="stop" hidden title="停止动态壁纸，恢复原桌面"><i data-icon="stop"></i><span>停止壁纸</span></button>
+<button id="about" aria-label="关于与更新" title="关于与更新"><i data-icon="info"></i></button>
 <button id="theme" title="切换浅色外观" aria-label="切换主题"></button>
 <div class="system"><button id="min" title="最小化"><i data-icon="min"></i></button><button id="max" title="最大化 / 还原 · Ctrl + / − 缩放，Ctrl 0 还原"><i data-icon="max"></i></button><button id="close" title="关闭"><i data-icon="x"></i></button></div>
 </header>
@@ -52,6 +53,19 @@
 <div role="status" id="toast" hidden></div>
 <dialog id="atlas" aria-label="壁纸图册"><div class="row"><div id="atlasTabs"></div><div class="grow"></div><button id="fold" aria-label="关闭图册"><i data-icon="x"></i></button></div>
 <div id="atlasCards"></div></dialog>
+<dialog id="screens" aria-labelledby="where">
+<div class="row"><h2 id="where">应用到哪个屏幕？</h2><button id="screenClose" aria-label="关闭"><i data-icon="x"></i></button></div>
+<p id="screenHint">只更改选中的屏幕，其他屏幕保持原样。</p>
+<div id="targets"></div>
+<div class="row"><button id="stopHere">停止此屏壁纸</button><div class="grow"></div><button id="applyHere" class="primary glass">应用到此屏</button></div>
+</dialog>
+<dialog id="updates" aria-labelledby="aboutTitle">
+<div class="row"><h2 id="aboutTitle">Luma 流景 <small>v7.1.0</small></h2><button id="aboutClose" aria-label="关闭"><i data-icon="x"></i></button></div>
+<div class="row links"><button id="author" title="https://github.com/JesseBa1">github.com/JesseBa1 ↗</button><button id="repo" title="https://github.com/JesseBa1/Luma">项目源码 ↗</button></div>
+<p id="updateStatus" role="status">手动检查 GitHub 上的正式版。</p>
+<div id="releaseNotes" hidden></div><progress hidden id="downloadBar" max="100" value="0"></progress>
+<div class="row"><button id="releases" class="glass">版本列表 ↗</button><div class="grow"></div><button id="check" class="primary glass">检查更新</button></div>
+</dialog>
 <dialog id="dialog">
 <div class="row"><h2>导出循环视频</h2><div class="grow"></div><button id="cancelX" title="关闭"><i data-icon="x"></i></button></div>
 <p id="info"></p>
@@ -63,7 +77,5 @@
 </dialog>
 <script src="collection.js"></script><script src="breeze.js"></script><script src="still.js"></script><script src="hours.js"></script><script src="scenery.js"></script><script src="render.js"></script>
 <script src="mp4-muxer.js"></script>
-<script src="pipeline.js"></script><script src="app.js"></script>
+<script src="controls.js"></script><script src="pipeline.js"></script><script src="app.js"></script>
 </body></html>
-
-

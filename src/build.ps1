@@ -21,5 +21,5 @@ foreach($name in 'Core','WinForms'){
 }
 Copy-Item "$Sdk\runtimes\win-x64\native\WebView2Loader.dll" $out -Force
 foreach ($name in 'LICENSE','NOTICE'){Copy-Item "$Sdk\$name.txt" "$out\WebView2-$name.txt" -Force}
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 "/out:$out\Luma.exe" "/win32icon:$PSScriptRoot\luma.ico" @flags "$PSScriptRoot\Luma.cs" "$PSScriptRoot\Desktop.cs"
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /reference:System.Management.dll /reference:System.Net.Http.dll /reference:System.Web.Extensions.dll /optimize+ /codepage:65001 "/out:$out\Luma.exe" "/win32icon:$PSScriptRoot\luma.ico" @flags "$PSScriptRoot\Luma.cs" "$PSScriptRoot\Desktop.cs" "$PSScriptRoot\DisplayTarget.cs" "$PSScriptRoot\Playback.cs" "$PSScriptRoot\Update.cs"
 if($LASTEXITCODE){throw 'build failed'}

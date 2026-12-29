@@ -1,7 +1,8 @@
 'use strict';
 const $=id=>document.getElementById(id), one=q=>document.querySelector(q);
-const wall=location.search.includes('wall'), host=s=>window.chrome.webview.postMessage(s);
+const wall=new URLSearchParams(location.search).has('wall'), host=s=>window.chrome.webview.postMessage(s);
 const icons={
+info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6M12 7v.4',
 home:'M3 11l9-8 9 8v10h-7v-7h-4v7H3z',
 moon:'M20.5 14A9.3 9.3 0 0 1 10 3.5 9.2 9.2 0 1 0 20.5 14Z',
 sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0',
@@ -70,12 +71,12 @@ function recommend(category,mood,inside=true){
   const prefs=[[1,2,3,4,0,0,0,1],[6,9,9,8,5,7,5,6],[12,14,11,14,13,10,13,12],[17,19,17,17,16,15,18,17],[23,20,24,22,21,21,23,24]];
   return prefs[category][mood]??category*5;
 }
-function settings(mode=item.mode,ratio=screen.width/screen.height){
+function settings(mode=item.mode,ratio=targetRatio()){
   return {mode,coast:item.src==='coast.png',fjord:item.src==='gallery/3.png',strength:mode===4?39:mode===2?50:mode===1?56:mode===5?49:mode===17?52:60,brightness:100,fit:0,center:cropOrigin(item,ratio)};
 }
 function paint(){
   if(!item)return;
-  const rect=$('stage').getBoundingClientRect(),ratio=screen.width/screen.height;
+  const rect=$('stage').getBoundingClientRect(),ratio=targetRatio();
   let w=Math.round(Math.min(rect.width,rect.height*ratio)*devicePixelRatio);
   if(w<1)return;
   renderer.draw(w,Math.round(w/ratio),settings(compare?-1:item.mode),time);
@@ -84,7 +85,7 @@ function paint(){
 }
 function animate(now){
   requestAnimationFrame(animate);
-  if(hidden||exporting||expanded||!wall&&$('dialog').open)return;
+  if(hidden||exporting||expanded||!wall&&document.querySelector('dialog[open]'))return;
   if(dirty||(!paused&&!compare&&now-prev>=32)){
     if(!paused&&!compare&&item)time=(time+Math.min(100,now-prev)/(1000*loopSeconds(item)))%1;
     prev=now;paint();
@@ -94,13 +95,21 @@ let page=0,expanded=false,tabView=2,perPage=5,active=null,pending=null,cardList=
 const same=(a,b)=>!!a&&!!b&&(a.src?b.src===a.src:!!b.blob&&a.uid===b.uid&&a.mode===b.mode&&a.anime===b.anime&&JSON.stringify(a.anchor)===JSON.stringify(b.anchor));
 const labelTab=['自然风光','城市风景','手绘宠物','手绘场景'];
 function syncStatus(){
-  $('stop').hidden=!active;
+  const multi=displays.length>1;
+  $('stop').hidden=!active||multi;
+  $('stop').disabled=!!pending;
   $('stop').title=active?'停止「'+active.name+'」并恢复桌面':'停止壁纸';
   $('stop').setAttribute('aria-label',$('stop').title);
   const on=same(item,active);
   $('apply').innerHTML=icon('monitor')+(on?'<span>桌面使用中</span>':'<span>设为<em>桌面</em>壁纸</span>');
   $('apply').title=on?'已设为桌面壁纸':'设为桌面壁纸';
-  $('apply').disabled=!!(on||working||pending||!item);
+  if(multi){
+    $('apply').innerHTML=icon('monitor')+'<span>应用到屏幕</span>';
+    $('apply').title='应用到哪个屏幕？';
+  }
+  $('apply').disabled=!!(working||!item||(!multi&&(on||pending)));
+  if($('screens').open)syncTargets();
+  if(item&&$('meta').dataset.description)$('meta').textContent=(multi?displayName(chosen())+'　·　':'')+$('meta').dataset.description;
   for(const b of document.querySelectorAll('.card')){
     const current=same(item,b.scene),used=same(active,b.scene);
     b.classList.toggle('current',current);b.classList.toggle('playing',used);
@@ -126,7 +135,7 @@ function pageCards(){
 // Frame dimensions have no bearing on the width of the action row or the shelf.
 function arrange(recenter=false){
   if(wall||!item)return;
-  const aspect=screen.width/screen.height;
+  const aspect=targetRatio();
   const side=!item.blob&&((innerWidth>=1130&&innerWidth/innerHeight>=1.43&&innerHeight>=505)||(aspect<1.12&&innerWidth>=772&&innerHeight>=490));
   document.body.classList.toggle('side',side);
   document.body.classList.toggle('narrowStage',aspect<.85&&innerHeight<595);
@@ -206,7 +215,7 @@ function update(){
   const size='原图 '+item.w+' × '+item.h;
   $('meta').textContent=own?(item.anime?'动漫版':item.enhanced?'已增强 · 铺满':'已铺满')+'　·　拖动调整构图':
     labelTab[tab]+(item.idyll?' · 光阴':'')+'　·　'+loopSeconds(item)+' 秒　·　'+size;
-  $('meta').title=size;
+  $('meta').title=size;$('meta').dataset.description=$('meta').textContent;
   $('back').hidden=own||!latest;
   $('tabs').hidden=own;document.body.classList.toggle('custom',own);$('category').hidden=!own;
   $('title').hidden=!own;
@@ -261,7 +270,7 @@ function syncPlay(){
   $('play').title=(paused?'播放':'暂停')+'预览（空格）';dirty=true;
 }
 function ingest(file){
-  if(!file||exporting||$('dialog').open||expanded||working)return;
+  if(!file||exporting||$('dialog').open||$('screens').open||$('updates').open||expanded||working)return;
   if(!/\.(png|jpe?g|webp|bmp)$/i.test(file.name))return toast('支持 JPG、PNG、WebP 和 BMP 图片');
   load({name:file.name.replace(/\.[^.]+$/,''),blob:file},true);
 }
@@ -297,7 +306,7 @@ function wire(){
     b.style.setProperty('--my',e.clientY-r.top+'px');
   });
   attachPan();$('anime').onclick=switchAnime;
-  ['min','max','close','stop'].forEach(k=>$(k).onclick=()=>host(k));
+  ['min','max','close'].forEach(k=>$(k).onclick=()=>host(k));
   $('pick').onclick=()=>$('file').click();
   $('file').onchange=e=>{ingest(e.target.files[0]);e.target.value=''};
   window.ondragover=e=>{e.preventDefault();if(!$('dialog').open&&!expanded)$('drop').hidden=false};
@@ -331,7 +340,7 @@ function wire(){
     if(e.ctrlKey&&['+','=','-','0'].includes(e.key)){
       e.preventDefault();host(e.key==='0'?'zoom0':e.key==='-'?'zoom-':'zoom+');return;
     }
-    if($('dialog').open||e.target.tagName==='SELECT')return;
+    if($('dialog').open||$('screens').open||$('updates').open||e.target.tagName==='SELECT')return;
     if(e.key==='Escape'&&expanded){catalog(false);return}
     if(expanded){
       if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();stepChoice(e.key==='ArrowRight'?1:-1)}
@@ -344,12 +353,7 @@ function wire(){
       stepChoice(e.key==='ArrowRight'?1:-1);
     }
   };
-  $('apply').onclick=async()=>{
-    if(!item||working||pending||same(item,active))return;
-    pending={...item};syncStatus();
-    try{await record('active',pending);host('apply')}
-    catch(e){pending=null;syncStatus();toast('无法保存壁纸，请检查可用磁盘空间')}
-  };
+  wireControls();
   $('export').onclick=()=>{
     $('info').textContent=$('effect').textContent+'  ·  '+loopSeconds(item)+' 秒无缝循环  ·  30 帧/秒';
     if(exporting)return;
@@ -362,7 +366,7 @@ function wire(){
 }
 function dimensions(quality){
   const maxW=quality*16/9;
-  const ratio=$('aspect').value==='screen'?screen.width/screen.height:16/9;
+  const ratio=$('aspect').value==='screen'?targetRatio():16/9;
   const major=Math.max(1/ratio,ratio);
   const edge=Math.min(quality,maxW/major);
   const n=Math.max(2,Math.round(edge/2)*2),m=Math.min(maxW,Math.round(edge*major/2)*2);
@@ -434,43 +438,39 @@ async function exportLoop(){
     $('dialog').close();exporting=false;dirty=true;$('save').disabled=$('aspect').disabled=$('quality').disabled=false;$('save').textContent='开始导出';
   }
 }
+function layout(){
+  document.documentElement.style.setProperty('--ratio',targetRatio());
+  if(!wall&&item){arrange();if($('dialog').open&&!exporting)proof()}
+  dirty=true;
+}
 async function start(){
   document.body.classList.toggle('wall',wall);
   renderer=new Renderer(view);
-  function layout(){
-    const ratio=screen.width/screen.height;
-    document.documentElement.style.setProperty('--ratio',ratio);
-    if(!wall&&item){arrange();if($('dialog').open&&!exporting)proof()}
-    dirty=true;
-  }
   layout();
   window.addEventListener('resize',layout);
   new ResizeObserver(()=>{dirty=true}).observe($('stage'));
   chrome.webview.addEventListener('message',async({data})=>{
-    if(data==='oldVersion'){
-      pending=null;syncStatus();record('active',null).catch(()=>{});
-      toast('旧版流景仍在运行，请先退出旧版再设置壁纸。预览和导出可继续使用。',6500);
-    }
-    if(data==='refresh')await load(await record('active'));
-    if(data==='active'||data==='stopped'||data==='failed'){
-      active=data==='active'?(pending||active):null;pending=null;syncStatus();
-      if(data==='stopped'||data==='failed')record('active',null);
-      toast(data==='active'?'已应用到桌面，关闭窗口后可在托盘管理':data==='stopped'?'已恢复原桌面':'壁纸未能启动，请重新尝试');
-    }
+    if(data.startsWith('displays:')||data==='screensError'){receiveDisplays(data);return;}
+    if(data.startsWith('updater:')){updateEvent(data.slice(8));return;}
+    if(data==='maximized'||data==='windowed')document.body.classList.toggle('maximized',data==='maximized');
+    if(playerEvent(data))return;
     if(data==='hide'||data==='show'){hidden=data==='hide';dirty=true}
     if(data==='saved')toast('视频已保存');
     if(data==='saveError')toast('保存失败，请检查目标文件夹');
   });
   requestAnimationFrame(animate);
-  if(wall)await load(await record('active'));
+  if(wall){
+    const scene=await record('paper:'+new URLSearchParams(location.search).get('wall'));
+    if(!scene)throw Error('壁纸数据不存在');
+    await load(scene);
+  }
   else{
-    await record('active',null).catch(()=>{});
-    wire();latest=await record('last').catch(()=>null);
+    wire();host('displays');
+    latest=await record('last').catch(()=>null);
     await load(latest||library);
     if(!item&&latest){latest=null;await load(sample)}
+    if(!chosen()&&!screenError)host('displays');
     host('loaded');
   }
 }
 start().catch(fail);
-
-
