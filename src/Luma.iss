@@ -1,4 +1,4 @@
-﻿#define AppVersion "7.1.1"
+﻿#define AppVersion "7.2.0"
 [Setup]
 AppId=JesseBa1.Luma
 AppName=Luma 流景
@@ -24,7 +24,7 @@ DisableProgramGroupPage=yes
 DisableReadyPage=no
 AllowNoIcons=yes
 CloseApplications=no
-AppMutex=Local\Luma.Scenery.785102.v7.1
+AppMutex=Local\Luma.Scenery.785102.v7.1,Local\Luma.Scenery.785102.v7.2
 Compression=lzma2/fast
 SolidCompression=yes
 SetupLogging=no

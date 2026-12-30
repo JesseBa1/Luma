@@ -142,7 +142,21 @@ function wireControls(){
   }
   $('about').onclick=()=>$('updates').showModal();
   $('aboutClose').onclick=()=>$('updates').close();
+  $('updates').addEventListener('close',()=>{
+    $('resetHot').textContent='恢复内置版';delete $('resetHot').dataset.confirm;
+  });
   for(const id of ['author','repo','releases'])$(id).onclick=()=>host('update:'+id);
+  $('resetHot').onclick=()=>{
+    if($('resetHot').dataset.confirm==='yes'){
+      $('resetHot').textContent='恢复内置版';delete $('resetHot').dataset.confirm;
+      host('update:reset');
+    }
+    else{
+      $('resetHot').textContent='确认恢复？';
+      $('resetHot').dataset.confirm='yes';
+      setTimeout(()=>{$('resetHot').textContent='恢复内置版';delete $('resetHot').dataset.confirm},3500);
+    }
+  };
   $('check').onclick=()=>host('update:'+($('check').dataset.action||'check'));
   // Let Windows do the dragging while WebView2 paints all the way to the edge.
   for(const [edge,css,dir] of [
@@ -158,7 +172,8 @@ function wireControls(){
 function updateEvent(raw){
   const m=JSON.parse(raw),b=$('check');
   b.dataset.action=m.action||'check';b.disabled=m.action==='busy';
-  b.textContent=({busy:'正在检查…',download:'下载安装包',cancel:'取消下载',folder:'打开文件夹'})[m.action]||'检查更新';
+  $('resetHot').disabled=m.action==='busy'||m.action==='cancel';
+  b.textContent=({busy:'请稍候…',hot:'立即热更新',download:'下载安装包',cancel:'取消下载',folder:'打开文件夹'})[m.action]||'检查更新';
   $('updateStatus').textContent=m.status;
   if(m.notes!=null){
     $('releaseNotes').textContent=m.notes;$('releaseNotes').hidden=!m.notes;

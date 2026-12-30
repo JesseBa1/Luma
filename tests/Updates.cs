@@ -9,6 +9,10 @@ partial class Luma {
     static string root=AppDomain.CurrentDomain.BaseDirectory;
     bool quit=false;
     object editor=null;
+    const long HotLimit=1048576;
+    Version EffectiveVersion {get{return currentVersion;}}
+    static string data=root;
+    Task ApplyHot(string f,Version v,CancellationToken t){throw new NotSupportedException();}
     string last="";
     static void Log(string message){Console.WriteLine(message);}
     void Send(object unused,string message){last=message;Console.WriteLine(message.Substring(0,Math.Min(message.Length,140)));}
@@ -17,9 +21,21 @@ partial class Luma {
         var bytes=Encoding.UTF8.GetBytes("Luma sample update");
         string digest;
         using(var sha=SHA256.Create())digest="sha256:"+BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
-        const string setup="Luma-Setup-x64-v7.2.0.exe";
-        var a=new Asset{name=setup,size=bytes.Length,digest=digest,browser_download_url=Repo+"/releases/download/v7.2.0/"+setup};
-        var release=new Release{tag_name="v7.2.0",assets=new[]{a}};
+        const string setup="Luma-Setup-x64-v7.3.0.exe";
+        var a=new Asset{name=setup,size=bytes.Length,digest=digest,browser_download_url=Repo+"/releases/download/v7.3.0/"+setup};
+        var release=new Release{tag_name="v7.3.0",assets=new[]{a}};
+        string hotName=HotName(new Version(7,3,0));
+        var hot=new Asset{name=hotName,size=1024,digest=digest,browser_download_url=Repo+"/releases/download/v7.3.0/"+hotName};
+        release.assets=new[]{a,hot};
+        Inspect(release);
+        if(offered!=hot||!last.Contains("可热更新"))throw new Exception("Hot update was not preferred");
+        hot.size=HotLimit+1;
+        Inspect(release);
+        if(offered!=a)throw new Exception("Oversize patch offered");
+        hot.size=1024;hot.browser_download_url="https://example.org/"+hotName;
+        Inspect(release);
+        if(offered!=a)throw new Exception("External update offered");
+        release.assets=new[]{a};
         Inspect(release);
         if(offered==null)throw new Exception("Valid update rejected");
         string path=Path.Combine(root,Guid.NewGuid().ToString("N")+".part");

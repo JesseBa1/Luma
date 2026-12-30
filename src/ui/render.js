@@ -349,7 +349,10 @@ class Renderer{
         const shader=gl.createShader(type);
         gl.shaderSource(shader,src);
         gl.compileShader(shader);
-        if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+        if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){
+          const log=gl.getShaderInfoLog(shader);
+          gl.deleteShader(shader);gl.deleteProgram(program);throw Error(log);
+        }
         gl.attachShader(program,shader);
         gl.deleteShader(shader);
       }
@@ -357,7 +360,10 @@ class Renderer{
       void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}`);
       compile(gl.FRAGMENT_SHADER,source);
       gl.linkProgram(program);
-      if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+      if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+        const log=gl.getProgramInfoLog(program);
+        gl.deleteProgram(program);throw Error(log);
+      }
       gl.useProgram(program);
       this.u=Object.fromEntries(['outputSize','aspect','turn','strength','brightness','mode','fit','masked','matte','coast','fjord','center'].map(k=>[k,gl.getUniformLocation(program,k)]));
       gl.uniform1i(gl.getUniformLocation(program,'backdrop'),2);
@@ -369,7 +375,7 @@ class Renderer{
     this.activeSource=source;
   }
   bindRegions(mode){
-    const shape=motionRegions[mode];
+    const shape=hotSwap.regions()[mode];
     const key=shape?mode:0;
     if(this.regionMode===key)return;
     const gl=this.gl;
@@ -413,7 +419,7 @@ class Renderer{
     this.aspect=img.width/img.height;
   }
   draw(w,h,c,time){
-    const source=c.mode>=90?hoursFragment:c.mode>=60?landscapeFragment:c.mode>=50?animalFragment:c.mode>=40?gardenFragment:fragment;
+    const source=hotSwap.source(c.mode);
     if(c.mode>=0)this.bindRegions(c.mode);
     this.bind(c.mode<0&&this.activeSource?this.activeSource:source);
     const {canvas,gl,u}=this;

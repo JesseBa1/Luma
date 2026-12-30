@@ -72,7 +72,7 @@ partial class Luma {
         Guid ticket;
         if(fields.Length!=3||!Guid.TryParseExact(fields[2],"N",out ticket))return;
         string id=fields[1],token=fields[2],reply=":"+id+":"+token;
-        if(!RefreshScreens(false)||Target(id)==null||staging.ContainsKey(id)){
+        if(switching||!RefreshScreens(false)||Target(id)==null||staging.ContainsKey(id)){
             Send(editor,"failed"+reply);return;
         }
 #if !QA

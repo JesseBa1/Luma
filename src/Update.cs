@@ -7,16 +7,18 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 
-// Verified setup files are saved beside the app. No downloaded code is
-// executed, and neither the running app nor the user's data is overwritten.
+// Signed drawing updates are applied in memory. Native upgrades remain opt-in setup files.
 partial class Luma {
     const string Repo="https://github.com/JesseBa1/Luma";
     const string Latest="https://api.github.com/repos/JesseBa1/Luma/releases/latest";
-    readonly Version currentVersion=new Version(7,1,1);
+    readonly Version currentVersion=new Version(7,2,0);
     static readonly JavaScriptSerializer json=new JavaScriptSerializer();
     static readonly HttpClient client=new HttpClient{Timeout=TimeSpan.FromSeconds(35)};
     CancellationTokenSource updateTask;
-    Asset offered;
+    Asset offered,setup;
+    Version target;
+    string HotName(Version v){return "Luma-Hot-"+currentVersion+"-v"+v+".lumahot";}
+    bool IsHot(Asset a){return a!=null&&a.name==HotName(target);}
     string savedPackage;
     public sealed class Asset {
         public string name {get;set;}
@@ -39,31 +41,36 @@ partial class Luma {
     static HttpRequestMessage GetRequest(string url){
         System.Net.ServicePointManager.SecurityProtocol=System.Net.SecurityProtocolType.SystemDefault;
         var request=new HttpRequestMessage(HttpMethod.Get,url);
-        request.Headers.UserAgent.ParseAdd("Luma-Windows/7.1.1");
+        request.Headers.UserAgent.ParseAdd("Luma-Windows/7.2.0");
         return request;
     }
     void Inspect(Release release){
-        offered=null;
+        setup=offered=null;
         Version v;
         if(release==null||release.draft||release.prerelease||String.IsNullOrEmpty(release.tag_name)||
             !Version.TryParse(release.tag_name.TrimStart('v','V'),out v))throw new InvalidDataException();
-        if(v<=currentVersion){
-            Status("已是最新版本 · v"+currentVersion,"check","");return;
+        if(release.tag_name!="v"+v)throw new InvalidDataException();
+        target=v;
+        if(v<=EffectiveVersion){
+            Status("已是最新版本 · v"+EffectiveVersion,"check","");return;
         }
         string prefix=Repo+"/releases/download/"+release.tag_name+"/";
         foreach(var a in release.assets??new Asset[0]){
-            if(a.name==null||!System.Text.RegularExpressions.Regex.IsMatch(a.name,@"^Luma-Setup-x64-v[0-9.]+[.]exe$")||
-                a.browser_download_url!=prefix+a.name||a.size<=0||a.size>1073741824||
-                a.digest==null||!System.Text.RegularExpressions.Regex.IsMatch(a.digest,"^sha256:[a-fA-F0-9]{64}$"))continue;
-            offered=a;break;
+            if(a==null||a.name==null||a.browser_download_url!=prefix+a.name||a.size<=0||
+                a.digest==null||!System.Text.RegularExpressions.Regex.IsMatch(a.digest,@"^sha256:[a-fA-F0-9]{64}\z"))continue;
+            if(IsHot(a)&&a.size<=HotLimit)offered=a;
+            if(a.name=="Luma-Setup-x64-v"+v+".exe"&&a.size<=1073741824)setup=a;
         }
+        if(offered==null)offered=setup;
         var notes=(release.body??"").Trim();
         if(notes.Length>950)notes=notes.Substring(0,950)+"…";
-        if(offered!=null)Status("发现新版 v"+v+" · "+Math.Ceiling(offered.size/1048576.0)+" MB","download",notes);
+        if(IsHot(offered))Status("可热更新到 v"+v+" · "+Math.Ceiling(offered.size/1024.0)+" KB · 无需重启","hot",notes);
+        else if(offered!=null)Status("发现新版 v"+v+" · "+Math.Ceiling(offered.size/1048576.0)+" MB","download",notes);
         else Status("发现新版 v"+v+"，请前往版本列表查看下载选项。","check",notes);
     }
     async Task Download(Asset a,CancellationToken cancel){
-        var folder=Path.Combine(root,"updates");
+        bool hot=IsHot(a);
+        var folder=hot?data:Path.Combine(root,"updates");
         Directory.CreateDirectory(folder);
         var dest=Path.Combine(folder,a.name);
         if(File.Exists(dest))dest=Path.Combine(folder,Path.GetFileNameWithoutExtension(a.name)+"-"+DateTime.Now.ToString("yyyyMMddHHmmss")+".exe");
@@ -79,6 +86,7 @@ partial class Luma {
                 }
             }
             cancel.ThrowIfCancellationRequested();
+            if(hot){await ApplyHot(temp,target,cancel);return;}
             File.Move(temp,dest);
             savedPackage=dest;
             Status("安装包已校验。打开文件夹后，从托盘退出流景，再双击安装包更新。","folder","");
@@ -115,11 +123,15 @@ partial class Luma {
             return;
         }
         if(updateTask!=null)return;
-        bool fetch=command=="update:download"&&offered!=null;
+        bool reset=command=="update:reset";
+        bool fetch=offered!=null&&command==(IsHot(offered)?"update:hot":"update:download");
+        if(!reset&&!fetch&&command!="update:check")return;
+        bool hot=fetch&&IsHot(offered);
         updateTask=new CancellationTokenSource();
         updateTask.CancelAfter(TimeSpan.FromMinutes(fetch?45:0.4));
         try{
-            if(fetch)await Download(offered,updateTask.Token);
+            if(reset)await ApplyHot(null,null,updateTask.Token);
+            else if(fetch)await Download(offered,updateTask.Token);
             else{
                 Status("正在检查 GitHub 上的正式版…","busy","");
                 using(var req=GetRequest(Latest))
@@ -132,7 +144,11 @@ partial class Luma {
             Log("Update: "+ex.GetType().Name+" "+ex.GetBaseException().Message);
             var message=updateTask.IsCancellationRequested&&fetch?"下载已取消":
                 fetch?"下载或文件校验失败，原版本未改变。":"暂时无法检查更新，请稍后再试或打开版本列表。";
-            Status(message,fetch?"download":"check","");
+            if(hot&&!updateTask.IsCancellationRequested){
+                offered=setup;
+                Status("热更新未生效，已保留原版本。"+(setup==null?"请稍后重试。":"也可以使用完整安装包。"),setup==null?"check":"download","");
+            }else if(reset)Status("恢复失败，当前版本未改变。","check","");
+            else Status(message,fetch?(hot?"hot":"download"):"check","");
         }finally{
             updateTask.Dispose();updateTask=null;
         }

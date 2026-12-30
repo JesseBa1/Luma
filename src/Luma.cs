@@ -8,7 +8,7 @@ using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: System.Reflection.AssemblyVersion("7.1.1.0")]
+[assembly: System.Reflection.AssemblyVersion("7.2.0.0")]
 
 class Paper : Form {
     protected override bool ShowWithoutActivation { get { return true; } }
@@ -56,9 +56,9 @@ partial class Luma : Form {
         data=Path.Combine(root,"test-profile");
 #else
         bool first;
-        using(var mutex=new System.Threading.Mutex(true,"Local\\Luma.Scenery.785102.v7.1",out first)){
+        using(var mutex=new System.Threading.Mutex(true,"Local\\Luma.Scenery.785102.v7.2",out first)){
             if(!first){
-                var wnd=FindWindow(null,"Luma 流景 · V7.1");
+                var wnd=FindWindow(null,"Luma 流景 · V7.2");
                 if(wnd!=IntPtr.Zero){ShowWindow(wnd,9);SetForegroundWindow(wnd);}
                 return;
             }
@@ -74,7 +74,7 @@ partial class Luma : Form {
 #endif
     }
     public Luma(){
-        Text="Luma 流景 · V7.1";BackColor=Color.White;
+        Text="Luma 流景 · V7.2";BackColor=Color.White;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.CenterScreen;
         var work=Screen.PrimaryScreen.WorkingArea;
@@ -85,9 +85,9 @@ partial class Luma : Form {
         int width=Math.Min((int)(988*scale),Math.Min(work.Width-30,Math.Max((int)(720*scale),(int)(height*1.24))));
         Size=new Size(width,height);
         MaximizedBounds=work;
-        tray=new NotifyIcon{Text="Luma 流景 · V7.1",Icon=Icon};
+        tray=new NotifyIcon{Text="Luma 流景 · V7.2",Icon=Icon};
         var menu=new ContextMenuStrip();
-        menu.Items.Add("打开流景 V7.1",null,(a,b)=>Reveal());
+        menu.Items.Add("打开流景 V7.2",null,(a,b)=>Reveal());
         string showFlag=Path.Combine(data,"show-desktop-icons");
         hideIcons=new ToolStripMenuItem("应用壁纸时隐藏桌面图标"){
             CheckOnClick=true,Checked=!File.Exists(showFlag),
@@ -110,6 +110,7 @@ partial class Luma : Form {
             try{
                 var options=new CoreWebView2EnvironmentOptions("--disable-features=CalculateNativeWinOcclusion --disable-background-timer-throttling");
                 env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(data,"runtime"),options);
+                RestoreHot();
                 editor=await CreateView(this,null);
             }catch(Exception ex){
                 Log(ex.ToString());
@@ -227,6 +228,14 @@ partial class Luma : Form {
     async void HandleMessage(Paper player,string msg){
         bool isPaper=player!=null;
         if(isPaper&&!Owns(player))return;
+        if(msg=="hot:request"){HotBoot(isPaper?player.Browser:editor);return;}
+        if(msg=="hot:failed"){
+            Log("Hot patch was incompatible at boot");
+            if(!switching&&applied!=null){
+                try{await ApplyHot(null,null,System.Threading.CancellationToken.None);}catch(Exception e){Log(e.Message);}
+            }
+            return;
+        }
 #if QA
         if(msg.StartsWith("thumb:")||msg.StartsWith("frame:")){
             var fields=msg.Split(':');
@@ -244,6 +253,7 @@ partial class Luma : Form {
             Send(editor,"bounds:"+editor.Bounds.Equals(ClientRectangle));return;
         }
         if(!isPaper&&TestScreenMessage(msg))return;
+        if(!isPaper&&msg.StartsWith("qa:hot:")){await TestHot(msg.Substring(7));return;}
         if(msg=="loaded"){await editor.ExecuteScriptAsync(File.ReadAllText(Path.Combine(root,"test.js")));return;}
         if(msg.StartsWith("shot-")){
             using(var f=File.Create(Path.Combine(root,msg+".png")))

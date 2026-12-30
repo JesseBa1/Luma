@@ -2,7 +2,9 @@ param([string]$Sdk=(Join-Path ([System.IO.Path]::GetTempPath()) 'LumaSDK\1.0.335
 $ErrorActionPreference='Stop'
 $base=Split-Path $PSScriptRoot
 $out=$base
-$flags=@()
+$pub=Join-Path $PSScriptRoot 'publisher.xml'
+if($TestDir -and (Test-Path "$TestDir\fixture.xml")){$pub=Join-Path $TestDir 'fixture.xml'}
+$flags=@("/resource:$pub,Luma.publisher")
 if ($TestDir){
     $out=$TestDir
     New-Item -ItemType Directory -Force -Path $out | Out-Null
@@ -21,5 +23,5 @@ foreach($name in 'Core','WinForms'){
 }
 Copy-Item "$Sdk\runtimes\win-x64\native\WebView2Loader.dll" $out -Force
 foreach ($name in 'LICENSE','NOTICE'){Copy-Item "$Sdk\$name.txt" "$out\WebView2-$name.txt" -Force}
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /reference:System.Management.dll /reference:System.Net.Http.dll /reference:System.Web.Extensions.dll /optimize+ /codepage:65001 "/out:$out\Luma.exe" "/win32icon:$PSScriptRoot\luma.ico" @flags "$PSScriptRoot\Luma.cs" "$PSScriptRoot\Desktop.cs" "$PSScriptRoot\DisplayTarget.cs" "$PSScriptRoot\Playback.cs" "$PSScriptRoot\Update.cs"
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /reference:System.Management.dll /reference:System.Net.Http.dll /reference:System.Web.Extensions.dll /optimize+ /codepage:65001 "/out:$out\Luma.exe" "/win32icon:$PSScriptRoot\luma.ico" @flags "$PSScriptRoot\Luma.cs" "$PSScriptRoot\Desktop.cs" "$PSScriptRoot\DisplayTarget.cs" "$PSScriptRoot\Playback.cs" "$PSScriptRoot\Update.cs" "$PSScriptRoot\HotUpdate.cs"
 if($LASTEXITCODE){throw 'build failed'}

@@ -446,6 +446,7 @@ function layout(){
 async function start(){
   document.body.classList.toggle('wall',wall);
   renderer=new Renderer(view);
+  await hotSwap.start();
   layout();
   window.addEventListener('resize',layout);
   new ResizeObserver(()=>{dirty=true}).observe($('stage'));

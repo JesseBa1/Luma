@@ -13,3 +13,6 @@ __pycache__/
 .vs/
 /updates/
 /dist/
+*.dpapi
+*.lumahot
+fixture.xml
