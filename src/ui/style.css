@@ -41,12 +41,12 @@ em{font-style:normal}
 button.glass:hover:after{opacity:.32}
 button.glass:active{transform:scale(.955)}
 .glass.primary{font-weight:600}
-#apply{
+:is(#apply,#applyHere){
  background:linear-gradient(135deg,#ffffff2e,transparent 60%),
   hsl(var(--hue,210) var(--sat,0%) 72% / .46);
  color:hsl(var(--hue,210) var(--sat,0%) 12%);
  box-shadow:0 3px 12px -4px hsl(var(--hue,210) var(--sat,0%) 22% / .21)}
-.dark #apply{background:hsl(var(--hue,210) var(--sat,0%) 58% / .28);color:#fff}
+.dark :is(#apply,#applyHere){background:hsl(var(--hue,210) var(--sat,0%) 58% / .28);color:#fff}
 select{appearance:auto;height:32px;background-color:var(--muted);padding:0 10px}option{color:CanvasText;background:Canvas}
 dialog{color:var(--ink);width:min(390px,90vw);border:1px solid var(--edge);background:var(--veil);box-shadow:0 16px 65px #040e2052,inset 0 1px var(--rim);backdrop-filter:blur(35px) saturate(125%);padding:22px 24px;border-radius:21px}
 dialog::backdrop{background:#060f1b59;backdrop-filter:blur(4px)}dialog h2{font-size:18px}
@@ -62,26 +62,9 @@ progress{display:block;margin:20px 0;width:100%;height:6px;accent-color:#68dbc1}
 /* Invisible hit zones over the painting. The native host has no exposed padding. */
 .grip{position:fixed;z-index:60;app-region:no-drag}
 :is(.maximized,.immersive,.wall) .grip{display:none}
-#screens{width:min(486px,94vw);max-height:93vh}
-#screens h2,#updates h2{margin:0}
-#screenClose,#aboutClose{height:28px;width:28px;padding:0;color:var(--secondary)}
-#screenHint,#updateStatus{font-size:13px;margin:8px 0 16px}
-#screenHint{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#targets{display:grid;gap:9px;margin:0 -3px 15px;padding:3px;max-height:49vh;overflow:auto}
-#targets button{background:var(--muted);text-align:left;justify-content:start;min-width:0;width:100%;height:auto;padding:12px;gap:15px;border:1px solid var(--line);border-radius:14px}
-#targets button[aria-checked=true]{background:var(--tint);border-color:var(--accent);box-shadow:inset 0 1px 0 var(--rim)}
-#targets button:hover{box-shadow:inset 0 0 0 1px var(--edge)}
-#targets .mini{width:110px;height:63px;display:grid;flex:none;place-items:center}
-#targets canvas{border-radius:6px;max-width:110px;max-height:63px;box-shadow:0 2px 5px #09111533}
-#targets span.info{min-width:0;flex:1}
-#targets b,#targets small{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
-#targets small{color:var(--secondary);font-size:12px;margin-top:3px}
-#allScreens{height:28px;padding:0 9px;font-size:13px;color:var(--secondary)}
-#targets .tick{display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:7px;border:1px solid var(--secondary)}
-#targets .tick svg{width:15px;height:15px;stroke-width:2.5;opacity:0}
-#targets [aria-checked=true] .tick{background:var(--accent);border-color:var(--accent);color:var(--veil)}
-#targets [aria-checked=true] .tick svg{opacity:1}
-#stopHere{font-size:13px;padding:0 8px}
+#updates h2{margin:0}
+#aboutClose{height:28px;width:28px;padding:0;color:var(--secondary)}
+#updateStatus{font-size:13px;margin:8px 0 16px}
 #updates{max-height:94vh;width:min(428px,94vw)}
 #aboutTitle{display:flex;gap:8px;align-items:center}#aboutTitle img{height:28px;width:28px}
 #aboutTitle small{font-size:13px;color:var(--secondary);font-weight:400}
@@ -89,13 +72,7 @@ progress{display:block;margin:20px 0;width:100%;height:6px;accent-color:#68dbc1}
 .links button{padding:0 4px;color:var(--accent);font-size:13px}
 #releaseNotes{white-space:pre-line;overflow:auto;max-height:23vh;overflow-wrap:anywhere;color:var(--secondary);font-size:12px;line-height:1.7;margin-bottom:16px}
 @media(max-height:490px),(max-width:490px){
- #screens,#updates{padding:12px 15px}
- #targets{gap:6px;margin-bottom:9px;max-height:calc(92vh - 145px)}
- #targets button{padding:6px 8px;gap:9px}
- #targets .mini{width:77px;height:49px}
- #targets canvas{max-width:77px;max-height:49px}
- #targets small{font-size:11px;margin-top:1px}
- #screenHint{margin:5px 0 9px}
+ #updates{padding:12px 15px}
  .system button{width:25px}
 }
 /* A quiet, landscape-first carousel. */
@@ -164,9 +141,9 @@ main{min-height:0;flex:1;display:flex;flex-direction:column;justify-content:cent
 footer{flex:0 0 var(--dock);justify-content:center;gap:clamp(15px,1.55vw,28px);padding-bottom:clamp(10px,2.8vh,35px)}
 footer svg{width:21px;height:21px;stroke-width:1.6}
 #more svg{width:20px;stroke-width:3.1}
-#apply{width:calc(var(--button) * 2.12);height:var(--button);border-radius:100px}
+:is(#apply,#applyHere){width:calc(var(--button) * 2.12);height:var(--button);border-radius:100px}
 #apply.used{opacity:.8}
-#apply svg{width:22px;height:22px}
+:is(#apply,#applyHere) svg{width:22px;height:22px}
 #extras{position:fixed;inset:auto;box-sizing:border-box;margin:0;border:1px solid var(--edge);border-radius:21px;
  background:var(--veil);box-shadow:0 14px 55px #06122a3b;backdrop-filter:blur(36px) saturate(145%);padding:6px;color:var(--ink);width:188px;max-height:72vh}
 #extras button{width:100%;justify-content:start;padding:0 13px;gap:12px;height:39px;border-radius:15px}
@@ -207,7 +184,7 @@ footer svg{width:21px;height:21px;stroke-width:1.6}
  .system button{width:26px;height:26px}
  #tabs{height:33px}#tabs button{width:33px}
  #category{height:30px}
- footer{padding-bottom:9px}footer svg,#apply svg{width:20px;height:20px}
+ footer{padding-bottom:9px}footer svg,:is(#apply,#applyHere) svg{width:20px;height:20px}
  #atlasTabs button{font-size:0;gap:0;height:28px;width:42px}
  #atlas{padding:8px 10px 13px}#atlas>.row{margin-bottom:6px}
  #atlasCards{grid-template-columns:repeat(3,minmax(0,1fr));max-height:calc(93vh - 73px);grid-auto-rows:clamp(46px,calc((92vh - 122px)/5),15vw)}
@@ -216,6 +193,55 @@ footer svg{width:21px;height:21px;stroke-width:1.6}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
+/* The picker shares the wallpaper, window controls and dock with the carousel. */
+#screenClose,#screenModes{display:none}
+body:has(#screens[open]) :is(#tabs,#library,#back,#category){display:none}
+body:has(#screens[open]) :is(#screenClose,#screenModes){display:flex}
+body:has(#screens[open])>main,body:has(#screens[open])>footer{visibility:hidden;pointer-events:none}
+#screenModes{position:absolute;left:50%;translate:-50% 0;app-region:no-drag;border-radius:99px;
+ height:39px;align-items:center;gap:2px;padding:3px}
+#screenModes button{height:100%;border-radius:99px;gap:6px;padding:0 15px;font-size:13px}
+#screenModes button[aria-pressed=true]{background:#ffffff70;box-shadow:0 1px 4px #12243b0b}
+.dark #screenModes button[aria-pressed=true]{background:#ffffff29}
+#screens{position:absolute;inset:var(--top) 0 0;max-width:none;max-height:none;width:100%;height:auto;
+ background:transparent;backdrop-filter:none;border:0;margin:0;padding:0;border-radius:0;box-shadow:none;overflow:hidden}
+#screens[open]{display:flex;flex-direction:column}
+#targets{display:flex;flex:1;min-height:0;flex-direction:column;justify-content:safe center;align-items:center;
+ gap:clamp(18px,3vh,38px);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;
+ padding:20px 0;--gap-x:clamp(19px,2.85vw,54px)}
+.screenLine{display:flex;flex:none;gap:var(--gap-x);align-items:flex-end;justify-content:center;
+ --h:min(calc((90vw - var(--gap-x)*var(--gaps))/var(--sum)),min(55vh,calc(100vh - var(--top) - var(--dock) - 98px)))}
+.screenLine:not(:only-child){--h:min(calc((88vw - var(--gap-x)*var(--gaps))/var(--sum)),max(110px,calc((100vh - var(--top) - var(--dock) - 180px)/2)))}
+#targets button{width:calc(var(--h)*var(--aspect));height:auto;padding:0;gap:clamp(12px,2vh,22px);
+ display:flex;flex-direction:column;border-radius:var(--r);background:transparent;outline:0}
+#targets .mini{width:100%;height:var(--h);position:relative;border-radius:min(var(--r),calc(var(--h)*.10));
+ box-shadow:0 14px 39px -14px #0b1c334d,0 2px 7px #0c224112,0 0 0 1px #ffffff63;
+ transition:box-shadow .2s,transform .22s}
+#targets canvas{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+#targets button:hover .mini{transform:translateY(-2px)}
+#targets button[aria-checked=true] .mini{box-shadow:0 0 0 2.5px #fffffff0,0 14px 38px -11px #12203459}
+#targets button:focus-visible .mini{outline:2px solid var(--accent);outline-offset:5px}
+#targets .tick{display:grid;place-items:center;position:absolute;top:clamp(7px,1vw,17px);right:clamp(7px,1vw,17px);
+ width:clamp(21px,2.3vw,31px);aspect-ratio:1;border-radius:50%;border:1.5px solid #ffffffdc;
+ box-shadow:0 1px 5px #0a192628;background:#15212c35;backdrop-filter:blur(12px);transition:background .18s}
+#targets .tick svg{width:74%;height:74%;stroke-width:2.6;opacity:0;transform:scale(.68);transition:opacity .15s,transform .17s}
+#targets [aria-checked=true] .tick{background:#fffffff0;color:#192934}
+#targets [aria-checked=true] .tick svg{opacity:1;transform:scale(1)}
+#targets .info{font-size:clamp(13px,1.42vw,17px);display:flex;align-items:center;justify-content:center;gap:7px;
+ font-weight:500;line-height:1.6;letter-spacing:.025em}
+#targets .info svg{width:1.28em;height:1.28em}
+#screens footer button{padding:0}
+#screens footer svg{width:20px;height:20px}
+#screens #applyHere svg{width:22px;height:22px}
+#allScreens[aria-pressed=true]{background:#ffffff68}
+.dark #allScreens[aria-pressed=true]{background:#ffffff27}
+@media(max-width:760px),(max-height:480px){
+ #screenModes{height:34px}#screenModes button{padding:0 11px;gap:4px;font-size:12px}
+ #screenModes svg{width:15px;height:15px}
+ #targets{--gap-x:16px;padding:12px 0}
+ #targets .info{gap:4px;font-size:12px}
+}
+@media(max-width:560px){#targets .info svg{display:none}}
 /* The library can scroll independently of the wallpaper. */
 #atlasCards{scrollbar-width:thin;scrollbar-color:var(--secondary) transparent}
 @media(max-width:760px){

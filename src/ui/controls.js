@@ -10,9 +10,7 @@ function targetRatio(){
   return d?d.w/d.h:screen.width/screen.height;
 }
 function displayName(d){
-  if(d.internal)return '内置屏';
-  if(displays.length===2&&displays.some(s=>s.internal))return '外接屏';
-  return '显示器 '+d.number;
+  return d.primary?'主屏幕':'副屏幕'+(displays.filter(s=>!s.primary).findIndex(s=>s.id===d.id)+1);
 }
 function chooseDisplay(id){
   selectedId=id;
@@ -23,7 +21,7 @@ function chooseDisplay(id){
 }
 function receiveDisplays(message){
   if(message==='screensError'){
-    screenError=true;$('screens').close();syncStatus();
+    screenError=true;closeTargets();syncStatus();
     toast('暂时无法读取显示器，请检查连接后重试');return;
   }
   screenError=false;
@@ -33,7 +31,7 @@ function receiveDisplays(message){
     return {id,number:+n,w:+w,h:+h,primary:primary==='1',internal:internal==='1'};
   });
   if($('screens').open&&before!==displays.map(d=>d.id).join(',')){
-    $('screens').close();toast('显示器连接已改变，请重新选择屏幕');
+    closeTargets();toast('显示器连接已改变，请重新选择屏幕');
   }
   chooseDisplay(chosen()?.id||displays[0]?.id||'');
   if($('screens').open)showTargets();
@@ -55,48 +53,75 @@ function syncTargets(){
   const busy=selected.some(d=>requests.has(d.id)||stopping.has(d.id));
   const changes=selected.filter(d=>!isApplied(playing.get(d.id)?.scene));
   const stopCount=selected.filter(d=>playing.has(d.id)).length;
-  $('allScreens').textContent=count===displays.length?'取消全选':'全选';
-  $('stopHere').hidden=!stopCount;
-  $('stopHere').disabled=busy;
-  $('stopHere').textContent=count>1?'停止 '+stopCount+' 屏':'停止此屏';
+  const all=count===displays.length;
+  label($('allScreens'),all?'取消全选':'全选');
+  $('allScreens').setAttribute('aria-pressed',String(all));
+  $('stopHere').disabled=!stopCount||busy;
+  label($('stopHere'),stopCount?'停止 '+stopCount+' 个屏幕的壁纸':'停止所选屏幕的壁纸');
   $('applyHere').disabled=busy||!item||working||!changes.length;
-  $('applyHere').textContent=busy?'处理中…':!count?'应用':!changes.length?'已应用':
-    count===1?'应用到'+displayName(selected[0]):'应用到 '+count+' 个屏幕';
-  for(const b of $('targets').children){
+  label($('applyHere'),busy?'处理中…':!count?'选择屏幕':!changes.length?'已应用':'应用到 '+count+' 个屏幕');
+  for(const b of $('targets').querySelectorAll('button')){
     const id=b.dataset.id,used=playing.get(id)?.scene;
     b.setAttribute('aria-checked',String(checkedScreens.has(id)));
     const status=requests.has(id)?'正在应用…':stopping.has(id)?'正在停止…':
-      used?modeName(used.stillWallpaper)+' · '+used.name:'当前为系统壁纸';
-    b.querySelector('.state').textContent=status;
-    b.title=status;
+      used?modeName(used.stillWallpaper)+' · '+used.name:'系统壁纸';
+    b.title=b.caption+'　'+status;
+    b.setAttribute('aria-label',b.title);
   }
 }
-// Each thumbnail previews the actual crop on that screen.
+// Render the artwork once per frame. Each selected or candidate display gets
+// its own crop of that same instant, including portrait and ultra-wide panels.
+function paintTargets(){
+  const ratio=renderer.aspect,k=Math.min(1,1500/Math.max(item.w,item.h));
+  const w=Math.max(1,Math.round(item.w*k)),h=Math.max(1,Math.round(item.h*k));
+  renderer.draw(w,h,settings(previewMode(),ratio),time);
+  for(const c of $('targets').querySelectorAll('canvas')){
+    const r=c.ratio,[x,y]=cropOrigin(item,r);
+    const sw=w*Math.min(1,r/ratio),sh=h*Math.min(1,ratio/r);
+    c.getContext('2d',{alpha:false}).drawImage(view,x*w-sw/2,y*h-sh/2,sw,sh,0,0,c.width,c.height);
+  }
+}
 function showTargets(){
   const list=$('targets'),focus=document.activeElement?.dataset.id;
-  $('screenHint').textContent=modeName(stillMode)+'壁纸 · 可多选，未选屏幕保持原样';
   list.replaceChildren();
-  for(const d of displays){
-    const b=document.createElement('button');b.dataset.id=d.id;
-    b.setAttribute('role','checkbox');
-    b.innerHTML='<span class="mini"><canvas></canvas></span><span class="info"><b></b><small class="spec"></small><small class="state"></small></span><span class="tick">'+icon('check')+'</span>';
-    b.querySelector('b').textContent=displayName(d)+(d.primary?' · 主屏':'');
-    b.querySelector('.spec').textContent=d.w+' × '+d.h;
-    const c=b.querySelector('canvas'),k=300/Math.max(d.w,d.h);
-    c.width=Math.max(1,Math.round(d.w*k));c.height=Math.max(1,Math.round(d.h*k));
-    renderer.draw(c.width,c.height,settings(previewMode(),d.w/d.h),time);
-    c.getContext('2d').drawImage(view,0,0);
-    b.onclick=()=>toggleScreen(d.id);
-    list.append(b);
-    if(d.id===focus)b.focus({preventScroll:true});
+  const columns=displays.length<=3?displays.length:displays.length===4?2:3;
+  for(let i=0;i<displays.length;i+=columns){
+    const group=displays.slice(i,i+columns),line=document.createElement('div');
+    line.className='screenLine';
+    line.style.setProperty('--sum',group.reduce((total,d)=>total+d.w/d.h,0));
+    line.style.setProperty('--gaps',group.length-1);
+    list.append(line);
+    for(const d of group){
+      const b=document.createElement('button');b.dataset.id=d.id;
+      b.setAttribute('role','checkbox');
+      b.style.setProperty('--aspect',d.w/d.h);
+      b.innerHTML='<span class="mini"><canvas></canvas><span class="tick">'+icon('check')+'</span></span>'+
+        '<span class="info">'+icon(d.internal?'laptop':'monitor')+displayName(d)+'</span>';
+      b.caption=displayName(d)+(d.internal?' · 内置屏':'');
+      const c=b.querySelector('canvas'),scale=Math.min(1,1024/Math.max(d.w,d.h));
+      c.ratio=d.w/d.h;
+      c.width=Math.max(1,Math.round(d.w*scale));c.height=Math.max(1,Math.round(d.h*scale));
+      b.onclick=()=>toggleScreen(d.id);
+      line.append(b);
+      if(d.id===focus)b.focus({preventScroll:true});
+    }
   }
   syncTargets();paint();
 }
-function openTargets(){
+function closeTargets(){
+  if(!$('screens').open)return;
+  $('screens').close();
+  $('targets').replaceChildren();
   checkedScreens.clear();
-  if(!$('screens').open)$('screens').showModal();
+  $('apply').focus({preventScroll:true});
+  dirty=true;
+}
+function openTargets(){
+  clearTimeout(toastTimer);$('toast').hidden=true;
+  checkedScreens.clear();
+  for(const key of ['--hue','--sat'])$('applyHere').style.setProperty(key,$('apply').style.getPropertyValue(key));
+  if(!$('screens').open)$('screens').show();
   showTargets();
-  $('targets').firstElementChild?.focus({preventScroll:true});
   host('displays');
 }
 function forgetRequest(id){
@@ -150,7 +175,7 @@ async function applySelected(){
     requests.set(id,req);
     return {id,req};
   });
-  $('screens').close();chooseDisplay(selectedId);
+  closeTargets();chooseDisplay(selectedId);
   // One ticket per screen keeps completion, failure and unplug independent.
   const parts=await Promise.all(jobs.map(async({id,req})=>{
     const key='paper:'+req.ticket;
@@ -170,7 +195,7 @@ function stopSelected(){
   if(!list.length||list.some(d=>requests.has(d.id)||stopping.has(d.id)))return;
   const batch=makeBatch(list,true);
   for(const d of list)stopping.set(d.id,batch);
-  $('screens').close();syncStatus();
+  closeTargets();syncStatus();
   host('stop:'+list.map(d=>d.id).join(','));
 }
 function wireControls(){
@@ -179,7 +204,9 @@ function wireControls(){
     else for(const d of displays)checkedScreens.add(d.id);
     syncTargets();
   };
-  $('screenClose').onclick=()=>$('screens').close();
+  $('screenClose').onclick=closeTargets;
+  $('motionOff').onclick=()=>{if(!stillMode)toggleMotion()};
+  $('motionOn').onclick=()=>{if(stillMode)toggleMotion()};
   $('applyHere').onclick=applySelected;
   $('stopHere').onclick=stopSelected;
   $('stop').onclick=stopSelected;
@@ -187,12 +214,10 @@ function wireControls(){
     if(!chosen()||screenError){host('displays');return;}
     if(displays.length>1)openTargets();else applySelected();
   };
-  for(const id of ['screens','updates']){
-    $(id).onpointerdown=e=>{
-      const r=$(id).getBoundingClientRect();
-      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$(id).close();
-    };
-  }
+  $('updates').onpointerdown=e=>{
+    const r=$('updates').getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('updates').close();
+  };
   $('about').onclick=()=>$('updates').showModal();
   $('aboutClose').onclick=()=>$('updates').close();
   $('updates').addEventListener('close',()=>{

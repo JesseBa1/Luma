@@ -45,7 +45,7 @@
   await setup('panel,2,0,0,720,1280,1,1',()=>displays.length===1);p=await inspect();
   test(!p.includes('desk,')&&p.includes('panel,0,0,720,1280,')&&active?.garden===7,'unplug');
   await setup(twin,()=>displays.length===2);await target('desk');
-  test(!active&&$('stopHere').hidden,'unplugged screen stays off');
+  test(!active&&$('stopHere').disabled,'unplugged screen stays off');
   await shot('replug');click('screenClose');
   // A pending apply for a disconnected id must never fall back to primary.
   host('apply:gone:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
@@ -69,8 +69,15 @@
   click('allScreens');test(!checkedScreens.size&&$('applyHere').disabled,'clear all');
   const select=id=>one('[data-id="'+id+'"]').click();
   select('desk');select('panel');
-  test(checkedScreens.size===2&&!$('applyHere').disabled&&$('applyHere').textContent.includes('2'),'multi-selection');
+  test(checkedScreens.size===2&&!$('applyHere').disabled&&$('applyHere').title.includes('2'),'multi-selection');
+  const names=()=>Array.from(document.querySelectorAll('#targets .info'),b=>b.textContent.trim()).join(',');
+  test(names()==='主屏幕,副屏幕1,副屏幕2'&&!$('screenHint')&&!one('#targets .spec'),'simple screen names');
+  test(one('#targets canvas').width>500,'large crop preview');
+  test($('toast').hidden&&getComputedStyle($('tabs')).display==='none','no stale toast or categories');
   await shot('multiStill');
+  const stillStamp=time;click('motionOn');await wait(250);test(time!==stillStamp,'live previews advance');
+  test(!stillMode&&checkedScreens.size===2,'live preview retains selection');
+  click('motionOff');test(stillMode&&checkedScreens.size===2,'switch back without losing selection');
   click('applyHere');await pause(()=>requests.size===0,'apply two',25000);
   test(playing.get('desk')?.scene.stillWallpaper&&playing.get('panel')?.scene.stillWallpaper&&playing.get('right').ticket===keep,'apply two, preserve third');
   p=await inspect();
@@ -85,7 +92,7 @@
   test(playing.size===3&&[...playing.values()].every(r=>!r.scene.stillWallpaper&&same(r.scene,item)),'all three play');
   p=await inspect();test(!p.includes('true,0,-1]')&&p.split('new/113.webp').length===4,'native dynamic players');
   click('apply');await wait(190);click('allScreens');
-  test($('applyHere').disabled&&!$('stopHere').hidden,'already applied');
+  test($('applyHere').disabled&&!$('stopHere').disabled,'already applied');
   select('right');click('stopHere');await pause(()=>playing.size===1,'stop selected');
   test(playing.has('right'),'batch stop preserves other display');
   click('apply');await wait(200);click('allScreens');
@@ -110,6 +117,13 @@
 
   host('qa:stopAll');await pause(()=>playing.size===0,'stop all again');
   await assertIcons(false,false,'preserved initially hidden icons');click('motion');
+  await setup(three+';top,4,0,-1080,1920,1080,0,0',()=>displays.length===4);
+  click('apply');await wait(330);click('allScreens');await shot('four');
+  test(names()==='主屏幕,副屏幕1,副屏幕2,副屏幕3'&&checkedScreens.size===4,'four labeled screens');
+  test($('targets').scrollWidth<=$('targets').clientWidth+1&&$('targets').scrollHeight<=$('targets').clientHeight+1,'four fit');
+  window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));await wait(90);
+  test(!$('screens').open&&!playing.size&&getComputedStyle($('tabs')).display!=='none','return without applying');
+  await setup(twin,()=>displays.length===2);
   click('about');await shot('settings');click('check');
   await pause(()=>$('check').dataset.action==='check','check release',30000);
   host("check result "+$('updateStatus').textContent);await shot('updated');
