@@ -18,7 +18,6 @@ async function vp(w,h){host('viewport:'+w+':'+h);await wait(280)}
 async function toTab(k){$('tabs').children[k].click();await ready()}
 
 const test=(ok,label)=>{if(!ok)throw Error(label);host('pass '+label)};
-const change=(id,value)=>{$(id).value=value;$(id).dispatchEvent(new Event('change'))};
 const res=async(w,h)=>{
   host('qa:screens:screen,1,0,0,'+w+','+h+',1,0');await wait(330);
 };
@@ -49,9 +48,16 @@ try{
  await click('apply');await wait(1200);test(active?.idyll===5,'active status');await shot('active7');await load(petScenes[1]);await wait(2100);await shot('other7');
  test(one('#choices .playing')?.scene.idyll===5&&one('#choices .current').scene.idyll===2,'active badge');await click('stop');await wait(380);test(!active,'stop');
  await click('theme');await shot("dark7");await click('theme');await click('full');await wait(2000);await shot('immersive');key('Escape');await wait(300);
- await load(collection[9]);await click('export');change("aspect","screen");await shot('proof7');await exportLoop();await wait(440);
+ await load(collection[9]);await click('motion');
+ test(stillMode&&previewMode()===-1&&$('play').hidden&&!$('export')&&!$('dialog'),'static control, no video controls');
+ const stillTime=time;await shot('static');
+ test(time===stillTime,'static preview stays still');
+ await click('apply');await wait(1300);test(active?.stillWallpaper&&$('apply').disabled,'static desktop applied');
+ await click('motion');test(!stillMode&&!$('apply').disabled,'same image can switch back to motion');
+ await click('apply');await wait(1300);test(active&&!active.stillWallpaper&&$('apply').disabled,'dynamic replacement');
+ await click('stop');await wait(350);
  await vp(620,490);for(let j=0;j<4;j++)host('zoom+');await shot('small7');await click('library');$('atlasTabs').children[1].click();await shot('smallGrid7');$('atlasCards').children[10].click();await ready();test(item.src===sample.src&&tab===1,'small train');
- await res(1080,1920);await shot("pSmall");await click("export");change("aspect","screen");change("quality","720");await shot("pExport");await exportLoop();await wait(520);
+ await res(1080,1920);await shot("pSmall");await click('motion');await shot('staticTall');await click('motion');
  host('zoom0');await vp(988,818);await load(petScenes[1]);await shot("portrait7");await res(1920,1080);await shot('horiz7');
  await load(companions[6]);await wait(510);await shot('cats');
  await load(gardens[6]);await shot('loft');
@@ -63,6 +69,9 @@ try{
  host("pet classification "+JSON.stringify([item.category,item.indoor,item.mode,cardList.map(o=>o.mode)]));await shot('own7');
  test(item.category===3&&item.indoor&&cardList.length===5&&item.mode===34,'indoor options');
  key('ArrowRight');await ready();test(item.mode===35,'import switch');
+ await click('motion');test(stillMode&&previewMode()===-1,'import still');
+ await click('apply');await wait(1300);test(active?.blob&&active.stillWallpaper,'imported static wallpaper');
+ await click('stop');await wait(300);await click('motion');test(previewMode()===35,'restore imported style');
  await vp(620,490);await shot('ownsmall7');
  await click('library');test(!item.blob,'return library');await click('back');test(item.mode===35,'restore import');
  await record('last',null);host("all verified");

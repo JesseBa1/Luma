@@ -24,6 +24,7 @@
 <div id="stage" role="group">
 <canvas id="view"></canvas>
 <div class="overlay">
+<button id="motion" aria-label="动态壁纸" aria-pressed="true" title="切换到静态壁纸"></button>
 <div class="tools">
 <button id="play" title="暂停预览（空格）"></button>
 <div class="grow"></div>
@@ -45,7 +46,6 @@
 <div id="extras" popover="auto">
 <button id="stop" hidden><i data-icon="stop"></i>停止壁纸</button>
 <button id="anime" hidden><i data-icon="brush"></i><span>动漫化</span></button>
-<button id="export" title="导出循环视频"><i data-icon="download"></i>导出 MP4</button>
 <button id="theme"></button>
 <button id="about"><i data-icon="info"></i>关于与更新</button>
 </div>
@@ -55,28 +55,18 @@
 <dialog id="atlas" aria-label="壁纸图册"><div class="row"><div id="atlasTabs"></div><div class="grow"></div><button id="fold" aria-label="关闭图册"><i data-icon="x"></i></button></div>
 <div id="atlasCards"></div></dialog>
 <dialog id="screens" aria-labelledby="where">
-<div class="row"><h2 id="where">应用到哪个屏幕？</h2><button id="screenClose" aria-label="关闭"><i data-icon="x"></i></button></div>
+<div class="row"><h2 id="where">选择屏幕</h2><div class="grow"></div><button id="allScreens">全选</button><button id="screenClose" aria-label="关闭"><i data-icon="x"></i></button></div>
 <p id="screenHint">只更改选中的屏幕，其他屏幕保持原样。</p>
-<div id="targets"></div>
-<div class="row"><button id="stopHere">停止此屏壁纸</button><div class="grow"></div><button id="applyHere" class="primary glass">应用到此屏</button></div>
+<div id="targets" role="group" aria-label="应用范围，可多选"></div>
+<div class="row"><button id="stopHere">停止所选</button><div class="grow"></div><button id="applyHere" class="primary glass">应用</button></div>
 </dialog>
 <dialog id="updates" aria-labelledby="aboutTitle">
-<div class="row"><h2 id="aboutTitle"><img src="liuying.svg" alt="">留影 <small>v7.4.0</small></h2><button id="aboutClose" aria-label="关闭"><i data-icon="x"></i></button></div>
+<div class="row"><h2 id="aboutTitle"><img src="liuying.svg" alt="">留影 <small>v7.5.0</small></h2><button id="aboutClose" aria-label="关闭"><i data-icon="x"></i></button></div>
 <div class="row links"><button id="author" title="https://github.com/JesseBa1">github.com/JesseBa1 ↗</button><button id="repo" title="https://github.com/JesseBa1/Luma">项目源码 ↗</button></div>
 <p id="updateStatus" role="status">动效和样式支持热更新，无需重启。</p>
 <div id="releaseNotes" hidden></div><progress hidden id="downloadBar" max="100" value="0"></progress>
 <div class="row"><button id="releases" class="glass">版本列表 ↗</button><button hidden id="resetHot">恢复内置版</button><div class="grow"></div><button id="check" class="primary glass">检查更新</button></div>
 </dialog>
-<dialog id="dialog">
-<div class="row"><h2>导出循环视频</h2><div class="grow"></div><button id="cancelX" title="关闭"><i data-icon="x"></i></button></div>
-<p id="info"></p>
-<div id="cropView"><canvas id="proof"></canvas></div>
-<div class="row"><label for="aspect">画面比例</label><select id="aspect"><option value="wide">宽屏 16∶9</option><option value="screen">跟随桌面</option></select></div>
-<div class="row"><label for="quality">分辨率</label><select id="quality"><option value="1080">1920 × 1080</option><option value="720">1280 × 720</option></select></div>
-<progress id="bar" value="0" max="1"></progress>
-<div class="row"><button class="glass" id="cancel">取消</button><div class="grow"></div><button id="save" class="primary glass">开始导出</button></div>
-</dialog>
 <script src="collection.js"></script><script src="regions.js"></script><script src="breeze.js"></script><script src="still.js"></script><script src="hours.js"></script><script src="scenery.js"></script><script src="editions.js"></script><script src="render.js"></script>
-<script src="mp4-muxer.js"></script>
 <script src="controls.js"></script><script src="pipeline.js"></script><script src="hot.js"></script><script src="carousel.js"></script><script src="app.js"></script>
 </body></html>

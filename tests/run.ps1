@@ -5,10 +5,14 @@ $out=Join-Path ([IO.Path]::GetTempPath()) ("Luma-"+$Suite+"-"+[Guid]::NewGuid().
 New-Item -ItemType Directory -Path $out | Out-Null
 Write-Output "Test directory $out"
 Copy-Item -LiteralPath "$project\src" -Destination $out -Recurse
-if($Suite -eq 'hot'){& "$project\tools\hot.ps1" -Version 7.4.1 -OutDir $out -Fixture}
+if($Suite -eq 'hot'){& "$project\tools\hot.ps1" -Version 7.5.1 -OutDir $out -Fixture}
 if($Suite -eq 'smoke'){
   & "$out\src\build.ps1"
 }else{
+  if(Get-Command node -ErrorAction SilentlyContinue){
+    node --check "$PSScriptRoot\$Suite.js"
+    if($LASTEXITCODE){throw 'Test script syntax check failed'}
+  }
   & "$project\src\build.ps1" -TestDir $out
   Copy-Item -LiteralPath "$PSScriptRoot\$Suite.js" -Destination "$out\test.js"
 }

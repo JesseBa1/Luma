@@ -1,8 +1,8 @@
 'use strict';
-// Packages contain CSS, source-space regions and five GLSL fragment programs.
+// Packages contain CSS, source-space regions and six GLSL fragment programs.
 // They never provide executable JavaScript, HTML or application file paths.
 const hotSwap=(()=>{
-  const builtin={version:'7.4.0',regions:motionRegions,
+  const builtin={version:'7.5.0',regions:motionRegions,
     shaders:[fragment,gardenFragment,animalFragment,landscapeFragment,hoursFragment,editionFragment]};
   let current=builtin,pending=null,previous=null;
   const original=document.querySelector('link[rel=stylesheet]');
@@ -41,7 +41,7 @@ const hotSwap=(()=>{
     }
   }
   function prepare(encoded){
-    if(previous||exporting||working||requests.size)return false;
+    if(previous||working||requests.size)return false;
     const last=renderer.activeSource;
     try{
       pending=decodePack(encoded);
@@ -83,7 +83,7 @@ const hotSwap=(()=>{
   }
   function commit(){
     try{
-      if(!pending||working||exporting||requests.size)return false;
+      if(!pending||working||requests.size)return false;
       activate(pending);
       return true;
     }catch(e){host('log:hot commit '+e.message.slice(0,120));return false}

@@ -335,7 +335,7 @@ class Renderer{
     canvas.addEventListener('webglcontextrestored',()=>location.reload());
   }
   
-  // Compile the pet collection independently. A preview or export only pays
+  // Compile the pet collection independently. Each view only pays
   // for the shaders it needs. Keep compiled programs cached across tab switches.
   bind(source){
     if(this.program&&source===this.activeSource)return;

@@ -52,17 +52,12 @@ dialog{color:var(--ink);width:min(390px,90vw);border:1px solid var(--edge);backg
 dialog::backdrop{background:#060f1b59;backdrop-filter:blur(4px)}dialog h2{font-size:18px}
 dialog .row{justify-content:space-between}dialog p{color:var(--secondary);margin:10px 0 23px}
 dialog .row:last-child{justify-content:end;gap:10px}dialog button{height:36px}
-#cancelX{padding:0;width:30px;height:30px}progress{display:block;margin:20px 0;width:100%;height:6px;accent-color:#68dbc1}
+progress{display:block;margin:20px 0;width:100%;height:6px;accent-color:#68dbc1}
 #busy,#drop,#toast{position:fixed;z-index:9;display:flex;align-items:center;justify-content:center;gap:12px;pointer-events:none}
 #busy,#toast{max-width:94vw;left:50%;transform:translateX(-50%);bottom:10vh;background:var(--veil);color:var(--ink);padding:13px 20px;border:1px solid var(--edge);border-radius:14px;backdrop-filter:blur(22px);box-shadow:0 4px 18px #0002}
 #busy span{width:16px;height:16px;border:2px solid #39bba650;border-top-color:#78ebcd;border-radius:50%;animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
-#drop{inset:9px;border:2px dashed var(--accent);background:var(--veil);color:var(--accent);font-size:19px;border-radius:14px;backdrop-filter:blur(24px)}#dialog{width:min(426px,93vw);max-height:96vh}
-#dialog select{min-width:155px}
-#dialog p{margin:4px 0 12px}
-#dialog .row+.row{margin-top:9px}
-#cropView{display:flex;justify-content:center;margin:0 0 16px}
-#proof{max-width:100%;max-height:clamp(82px,29vh,190px);object-fit:contain;border-radius:9px}
+#drop{inset:9px;border:2px dashed var(--accent);background:var(--veil);color:var(--accent);font-size:19px;border-radius:14px;backdrop-filter:blur(24px)}
 #busy,#toast{bottom:auto;top:calc(var(--top) + 12px);white-space:normal;font-size:13px;max-width:82vw}
 /* Invisible hit zones over the painting. The native host has no exposed padding. */
 .grip{position:fixed;z-index:60;app-region:no-drag}
@@ -74,15 +69,18 @@ dialog .row:last-child{justify-content:end;gap:10px}dialog button{height:36px}
 #screenHint{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #targets{display:grid;gap:9px;margin:0 -3px 15px;padding:3px;max-height:49vh;overflow:auto}
 #targets button{background:var(--muted);text-align:left;justify-content:start;min-width:0;width:100%;height:auto;padding:12px;gap:15px;border:1px solid var(--line);border-radius:14px}
-#targets button[aria-pressed=true]{background:var(--tint);border-color:var(--accent);box-shadow:inset 0 1px 0 var(--rim)}
+#targets button[aria-checked=true]{background:var(--tint);border-color:var(--accent);box-shadow:inset 0 1px 0 var(--rim)}
 #targets button:hover{box-shadow:inset 0 0 0 1px var(--edge)}
 #targets .mini{width:110px;height:63px;display:grid;flex:none;place-items:center}
 #targets canvas{border-radius:6px;max-width:110px;max-height:63px;box-shadow:0 2px 5px #09111533}
 #targets span.info{min-width:0;flex:1}
 #targets b,#targets small{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 #targets small{color:var(--secondary);font-size:12px;margin-top:3px}
-#targets .tick{width:17px;height:17px;flex:none;border-radius:50%;border:1px solid var(--secondary)}
-#targets [aria-pressed=true] .tick{border:5px solid var(--accent)}
+#allScreens{height:28px;padding:0 9px;font-size:13px;color:var(--secondary)}
+#targets .tick{display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:7px;border:1px solid var(--secondary)}
+#targets .tick svg{width:15px;height:15px;stroke-width:2.5;opacity:0}
+#targets [aria-checked=true] .tick{background:var(--accent);border-color:var(--accent);color:var(--veil)}
+#targets [aria-checked=true] .tick svg{opacity:1}
 #stopHere{font-size:13px;padding:0 8px}
 #updates{max-height:94vh;width:min(428px,94vw)}
 #aboutTitle{display:flex;gap:8px;align-items:center}#aboutTitle img{height:28px;width:28px}
@@ -100,12 +98,6 @@ dialog .row:last-child{justify-content:end;gap:10px}dialog button{height:36px}
  #screenHint{margin:5px 0 9px}
  .system button{width:25px}
 }
-@media(max-width:560px),(max-height:450px){ #dialog{padding:10px 16px}#dialog p{font-size:12px;margin:3px 0 8px}#dialog h2{font-size:16px}
- #dialog .row+.row{margin-top:5px}#dialog select{height:28px}#dialog progress,#cropView{margin:7px 0}
- #proof{max-height:clamp(45px,calc(95vh - 218px),119px)}
- #dialog button{height:29px}
-}
-
 /* A quiet, landscape-first carousel. */
 :root{--gap:clamp(12px,2.1vw,42px);--r:clamp(19px,2.45vw,46px);
  --dots:clamp(36px,6vh,74px);--dock:clamp(66px,11vh,118px);--button:clamp(37px,4.55vh,46px)}
@@ -140,6 +132,14 @@ main{min-height:0;flex:1;display:flex;flex-direction:column;justify-content:cent
 .outgoing{position:absolute;z-index:1;pointer-events:none;inset:0;margin:auto}
 #view,.overlay{position:absolute;inset:0;width:100%;height:100%}
 .overlay{border-radius:inherit;box-shadow:inset 0 1px #fff4}
+#motion{position:absolute;top:clamp(10px,1.65vw,24px);left:clamp(10px,1.65vw,24px);border-radius:99px;
+ height:30px;padding:0 11px 0 8px;gap:5px;font-size:12px;letter-spacing:.4px;line-height:1;color:white;
+ background:linear-gradient(150deg,#30384270,#18233182);backdrop-filter:blur(16px) saturate(125%);
+ border:1px solid #ffffff54;box-shadow:inset 0 1px #ffffff25,0 2px 8px #0b151e16;text-shadow:0 1px 3px #14243480}
+#motion svg{width:17px;height:17px}
+#motion:hover{background-color:#26313d5c}
+#motion[aria-pressed=false]{color:#162832;background:#f9fdffe0;text-shadow:none}
+.immersive #motion{display:none}
 .tools{position:absolute;bottom:0;width:100%;padding:42px 18px 14px;gap:7px;background:linear-gradient(transparent,#05111c92);opacity:0;transition:opacity .25s}
 .tools button{width:36px;height:36px;border-radius:50%;filter:drop-shadow(0 1px 2px #0005)}
 .tools button:hover{background:#fff3;backdrop-filter:blur(9px)}
@@ -199,6 +199,7 @@ footer svg{width:21px;height:21px;stroke-width:1.6}
  header .circle{width:33px;height:33px}
  #atlasTabs button{padding:0 9px}#atlasCards{gap:9px}
  footer{padding-bottom:12px}
+ #motion{top:9px;left:9px;height:26px;padding:0 8px;gap:4px;font-size:11px}#motion svg{width:15px;height:15px}
  .tools{padding:20px 6px 5px;gap:1px}.tools button{width:30px;height:30px}
 }
 @media(max-width:630px),(max-height:440px){

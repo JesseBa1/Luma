@@ -64,7 +64,7 @@ function wireCarousel(){
   $('prev').onclick=()=>stepChoice(-1);$('next').onclick=()=>stepChoice(1);
   let amount=0,last=0,lock=0;
   frame.addEventListener('wheel',e=>{
-    if(e.ctrlKey||expanded||working||exporting||document.body.classList.contains('immersive'))return;
+    if(e.ctrlKey||expanded||working||document.body.classList.contains('immersive'))return;
     if(e.timeStamp-last>160)amount=0;
     last=e.timeStamp;
     if(last<lock||slideBusy)return;

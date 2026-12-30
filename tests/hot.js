@@ -22,14 +22,14 @@
    await until(()=>!!item&&!!displays.length);
    if(sessionStorage.reboot==='yes'){
      sessionStorage.removeItem('reboot');
-     expect(hotSwap.version()==='7.4.1','persist after reload');
+     expect(hotSwap.version()==='7.5.1','persist after reload');
      $('about').click();await shot('reloaded');
      $('resetHot').click();$('resetHot').click();
      await until(()=>$('updateStatus').textContent.includes('已恢复'));
-     expect(hotSwap.version()==='7.4.0'&&$('resetHot').hidden,'reset to builtin');
+     expect(hotSwap.version()==='7.5.0'&&$('resetHot').hidden,'reset to builtin');
      host('all verified');host('finish');return;
    }
-   expect(hotSwap.version()==='7.4.0','cold start');
+   expect(hotSwap.version()==='7.5.0','cold start');
    host('qa:screens:desk,1,0,0,1440,900,1,0;panel,2,-1280,80,1280,720,0,1');
    await until(()=>displays.length===2);
    for(const [k,id] of [[4,'desk'],[5,'panel']]){
@@ -38,21 +38,21 @@
    }
    await load(editions[53]);paused=true;paint();const stamp=time;
    const tickets=[...playing.values()].map(r=>r.ticket).join();
-   $('about').click();await check('7.4.0');
-   await test('corrupt','rejected');await check('7.4.0');
-   await test('invalid','rejected');await check('7.4.0');
-   await test('interrupt','rejected');await check('7.4.0');
+   $('about').click();await check('7.5.0');
+   await test('corrupt','rejected');await check('7.5.0');
+   await test('invalid','rejected');await check('7.5.0');
+   await test('interrupt','rejected');await check('7.5.0');
    expect(!getComputedStyle(document.documentElement).getPropertyValue('--qa-hot'),'rollback after second player failure');
-   exporting=true;await test('valid','rejected');exporting=false;await check('7.4.0');
-   await test('valid','ok');await check('7.4.1');
+   working=true;await test('valid','rejected');working=false;await check('7.5.0');
+   await test('valid','ok');await check('7.5.1');
    await until(()=>$('updateStatus').textContent.includes('已生效'));
    expect(getComputedStyle(document.documentElement).getPropertyValue('--qa-hot').trim()==='72','stylesheet replaced');
    expect(time===stamp&&paused&&selectedId==='panel'&&[...playing.values()].map(r=>r.ticket).join()===tickets,'selection, position, live tickets');
    await shot('hot');
-   await test('valid','rejected');await check('7.4.1');
-   await test('reset','ok');await check('7.4.0');
+   await test('valid','rejected');await check('7.5.1');
+   await test('reset','ok');await check('7.5.0');
    expect(!getComputedStyle(document.documentElement).getPropertyValue('--qa-hot'),'reset css');
-   await test('valid','ok');await check('7.4.1');
+   await test('valid','ok');await check('7.5.1');
    host('qa:stopAll');await until(()=>playing.size===0);
    sessionStorage.reboot='yes';location.reload();
  }catch(e){host('issue '+e.message+' '+e.stack);host('finish')}

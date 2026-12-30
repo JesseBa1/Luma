@@ -1,15 +1,5 @@
 (async()=>{
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
- const result=()=>new Promise((resolve,reject)=>{
-   const handler=e=>{
-    if(e.data==='saved'||e.data==='saveError'){
-      chrome.webview.removeEventListener('message',handler);
-      clearTimeout(timer);e.data==='saved'?resolve():reject(new Error('download'));
-    }
-   };
-   chrome.webview.addEventListener('message',handler);
-   const timer=setTimeout(()=>reject(new Error("download timeout")),90000);
- });
  try{
    const list=[...collection,sample];
    for(let k=7;k===7;k++){
@@ -56,10 +46,6 @@
       host('frame:'+((k+1)*10+i)+':'+c.toDataURL("image/jpeg",.968).split(',')[1]);
      }
      host('info '+JSON.stringify([k+1,item.name,item.src,displayMode(item,item.mode),loopSeconds(item),item.w,item.h]));
-     $('export').click();if(!$('info').textContent.includes(loopSeconds(item)+' 秒'))throw Error('duration');
-     $('quality').value='1080';
-     const done=result();
-     host("start export "+item.name);await exportLoop();await done;
      await wait(55);
    }
    host('all verified');

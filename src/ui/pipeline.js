@@ -74,7 +74,7 @@ async function prepareImport(next,canvas){
   return canvas;
 }
 async function switchAnime(){
-  if(!item?.blob||working||exporting)return;
+  if(!item?.blob||working)return;
   const change={...item,anime:!item.anime};
   if(change.anime&&!change.drawing){
     working=true;lockEditor(true);workingText('正在本地绘制动漫人像…');
@@ -103,7 +103,7 @@ function persist(){
   if(item?.blob)record('last',item).catch(()=>toast('本次可使用，但本机缓存空间不足'));
 }
 function lockEditor(locked){
-  for(const id of ['pick','apply','export','category','back','library','anime'])$(id).disabled=locked;
+  for(const id of ['pick','apply','motion','category','back','library','anime'])$(id).disabled=locked;
   for(const b of document.querySelectorAll('#tabs button,#choices button'))b.disabled=locked;
 }
 function attachPan(){

@@ -1,15 +1,5 @@
 (async()=>{
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
- const result=()=>new Promise((resolve,reject)=>{
-   const handler=e=>{
-    if(e.data==='saved'||e.data==='saveError'){
-      chrome.webview.removeEventListener('message',handler);
-      clearTimeout(timer);e.data==='saved'?resolve():reject(new Error('download'));
-    }
-   };
-   chrome.webview.addEventListener('message',handler);
-   const timer=setTimeout(()=>reject(new Error("download timeout")),90000);
- });
  try{
    const list=[...collection,sample,...editions];
    if(list.length!==116||new Set(list.map(d=>d.src)).size!==116||new Set(shelves.flat()).size!==116)throw Error('gallery counts');
@@ -31,10 +21,23 @@
       host('frame:'+((k+1)*10+i)+':'+c.toDataURL("image/jpeg",.968).split(',')[1]);
      }
      host('info '+JSON.stringify([k+1,item.name,item.src,displayMode(item,item.mode),loopSeconds(item),item.w,item.h]));
-     $('export').click();if(!$('info').textContent.includes(loopSeconds(item)+' 秒'))throw Error('duration');
-     $('quality').value='1080';
-     const done=result();
-     host("start export "+item.name);await exportLoop();await done;
+     // Verify raw scene playback before any encoding or compression.
+     const read=(mode,t)=>{
+       renderer.draw(480,270,settings(mode,16/9),t);
+       const gl=renderer.gl,p=new Uint8Array(480*270*4);
+       gl.readPixels(0,0,480,270,gl.RGBA,gl.UNSIGNED_BYTE,p);
+       if(gl.getError())throw Error('sample '+data.name);
+       return p;
+     };
+     const original=read(-1,0),end=read(-1,.61);
+     if(original.some((x,i)=>x!==end[i]))throw Error('static changed '+data.name);
+     const start=read(item.mode,0);
+     let delta=0;
+     for(const phase of [.23,.51,.82]){
+       const frame=read(item.mode,phase);
+       for(let i=0;i<frame.length;i++)delta=Math.max(delta,Math.abs(frame[i]-start[i]));
+     }
+     if(delta<2)throw Error('no movement '+item.name);
      await wait(55);
    }
    host("review all complete");

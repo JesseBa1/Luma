@@ -28,7 +28,7 @@ function receiveDisplays(message){
   }
   screenError=false;
   const before=displays.map(d=>d.id).join(',');
-  displays=message.slice(9).split(';').map(line=>{
+  displays=message.slice(9).split(';').filter(Boolean).map(line=>{
     const [id,n,w,h,primary,internal]=line.split(',');
     return {id,number:+n,w:+w,h:+h,primary:primary==='1',internal:internal==='1'};
   });
@@ -38,46 +38,65 @@ function receiveDisplays(message){
   chooseDisplay(chosen()?.id||displays[0]?.id||'');
   if($('screens').open)showTargets();
 }
+// Selection is scoped to this dialog. The focused screen controls the preview
+// crop, but is never an implicit target in a multi-screen action.
+const checkedScreens=new Set(),stopping=new Map();
+function targets(){
+  return displays.filter(d=>$('screens').open?checkedScreens.has(d.id):d.id===selectedId);
+}
+function toggleScreen(id){
+  if(checkedScreens.has(id))checkedScreens.delete(id);
+  else checkedScreens.add(id);
+  chooseDisplay(checkedScreens.has(id)?id:[...checkedScreens].at(-1)||id);
+}
 function syncTargets(){
-  const d=chosen();
-  if(!d)return;
-  const busy=requests.has(d.id);
-  $('stopHere').hidden=!active;
+  if(!$('screens').open)return;
+  const selected=targets(),count=selected.length;
+  const busy=selected.some(d=>requests.has(d.id)||stopping.has(d.id));
+  const changes=selected.filter(d=>!isApplied(playing.get(d.id)?.scene));
+  const stopCount=selected.filter(d=>playing.has(d.id)).length;
+  $('allScreens').textContent=count===displays.length?'取消全选':'全选';
+  $('stopHere').hidden=!stopCount;
   $('stopHere').disabled=busy;
-  $('applyHere').disabled=busy||!item||working||same(item,active);
-  $('applyHere').textContent=busy?'应用中…':same(item,active)?'此屏使用中':'应用到'+displayName(d);
+  $('stopHere').textContent=count>1?'停止 '+stopCount+' 屏':'停止此屏';
+  $('applyHere').disabled=busy||!item||working||!changes.length;
+  $('applyHere').textContent=busy?'处理中…':!count?'应用':!changes.length?'已应用':
+    count===1?'应用到'+displayName(selected[0]):'应用到 '+count+' 个屏幕';
   for(const b of $('targets').children){
-    const slot=b.dataset.id,used=playing.get(slot)?.scene;
-    b.setAttribute('aria-pressed',String(slot===selectedId));
-    const status=requests.has(slot)?'正在应用…':used?'正在播放 · '+used.name:'保留原壁纸';
+    const id=b.dataset.id,used=playing.get(id)?.scene;
+    b.setAttribute('aria-checked',String(checkedScreens.has(id)));
+    const status=requests.has(id)?'正在应用…':stopping.has(id)?'正在停止…':
+      used?modeName(used.stillWallpaper)+' · '+used.name:'当前为系统壁纸';
     b.querySelector('.state').textContent=status;
     b.title=status;
   }
 }
-// Each thumbnail previews the actual crop on that screen, not the editor screen.
+// Each thumbnail previews the actual crop on that screen.
 function showTargets(){
-  const targets=$('targets'),focus=document.activeElement?.dataset.id;
-  $('screenHint').textContent='仅更改选中的屏幕　·　预览「'+item.name+'」';
-  targets.replaceChildren();
+  const list=$('targets'),focus=document.activeElement?.dataset.id;
+  $('screenHint').textContent=modeName(stillMode)+'壁纸 · 可多选，未选屏幕保持原样';
+  list.replaceChildren();
   for(const d of displays){
     const b=document.createElement('button');b.dataset.id=d.id;
-    b.innerHTML='<span class="mini"><canvas></canvas></span><span class="info"><b></b><small class="spec"></small><small class="state"></small></span><span class="tick"></span>';
+    b.setAttribute('role','checkbox');
+    b.innerHTML='<span class="mini"><canvas></canvas></span><span class="info"><b></b><small class="spec"></small><small class="state"></small></span><span class="tick">'+icon('check')+'</span>';
     b.querySelector('b').textContent=displayName(d)+(d.primary?' · 主屏':'');
     b.querySelector('.spec').textContent=d.w+' × '+d.h;
     const c=b.querySelector('canvas'),k=300/Math.max(d.w,d.h);
     c.width=Math.max(1,Math.round(d.w*k));c.height=Math.max(1,Math.round(d.h*k));
-    renderer.draw(c.width,c.height,settings(item.mode,d.w/d.h),time);
+    renderer.draw(c.width,c.height,settings(previewMode(),d.w/d.h),time);
     c.getContext('2d').drawImage(view,0,0);
-    b.onclick=()=>chooseDisplay(d.id);
-    targets.append(b);
+    b.onclick=()=>toggleScreen(d.id);
+    list.append(b);
     if(d.id===focus)b.focus({preventScroll:true});
   }
   syncTargets();paint();
 }
 function openTargets(){
+  checkedScreens.clear();
   if(!$('screens').open)$('screens').showModal();
   showTargets();
-  $('targets').querySelector('[aria-pressed=true]')?.focus();
+  $('targets').firstElementChild?.focus({preventScroll:true});
   host('displays');
 }
 function forgetRequest(id){
@@ -85,47 +104,81 @@ function forgetRequest(id){
   if(r)record('paper:'+r.ticket,null).catch(()=>{});
   requests.delete(id);
 }
+function complete(batch,id,state){
+  if(!batch||!batch.left.delete(id))return;
+  if(state==='oldVersion')batch.oldVersion=true;
+  if(state==='active'||state==='stopped')batch.done++;
+  if(batch.left.size)return;
+  if(batch.oldVersion)return toast('旧版留影仍在运行，请先退出旧版再设置壁纸。',6500);
+  if(batch.done<batch.total){
+    const success=batch.done?'已完成 '+batch.done+' 屏，':'';
+    return toast(success+(batch.total-batch.done)+' 屏未完成，请检查连接或存储空间后重试',6000);
+  }
+  const scope=batch.total>1?batch.total+' 个屏幕':batch.name;
+  toast(batch.stop?scope+'已恢复原壁纸':'已将'+modeName(batch.still)+'壁纸应用到'+scope);
+}
+function makeBatch(list,stop){
+  return {left:new Set(list.map(d=>d.id)),done:0,total:list.length,stop,still:stillMode,
+    name:displays.length===1?'桌面':displayName(list[0])};
+}
 function playerEvent(message){
   const [state,id,ticket]=message.split(':');
   if(!['active','oldVersion','failed','stopped','detached'].includes(state))return false;
-  const d=displays.find(x=>x.id===id);
-  const label=d&&displays.length>1?displayName(d):'桌面';
   const next=requests.get(id);
   if(state==='stopped'||state==='detached'){
     playing.delete(id);forgetRequest(id);
+    complete(next?.batch,id,'cancelled');
+    complete(stopping.get(id),id,state);
+    stopping.delete(id);
   }else if(next?.ticket===ticket){
-    if(state==='active')playing.set(id,next);
-    forgetRequest(id);
-  }else if(state==='failed'&&playing.get(id)?.ticket===ticket)playing.delete(id);
-  else return true;
+    if(state==='active')playing.set(id,{ticket,scene:next.scene});
+    forgetRequest(id);complete(next.batch,id,state);
+  }else if(state==='failed'&&playing.get(id)?.ticket===ticket){
+    playing.delete(id);toast('壁纸已停止，请检查显示器连接后重试');
+  }else return true;
   if(id===selectedId)chooseDisplay(id);else syncTargets();
-  if(state==='oldVersion')toast('旧版留影仍在运行，请先退出旧版再设置壁纸。预览和导出可继续使用。',6500);
-  if(state==='failed')toast(label+'未能应用，请检查显示器连接后重试');
-  if(state==='active')toast('已应用到'+label+'，关闭窗口后可在托盘管理');
-  if(state==='stopped')toast(label+'已恢复原壁纸');
   return true;
 }
 async function applySelected(){
-  const id=selectedId;
-  if(!id||!item||working||pending||same(item,active)||screenError)return;
-  const ticket=crypto.randomUUID().replaceAll('-','');
-  const scene={...item};
-  const request={ticket,scene};
-  requests.set(id,request);chooseDisplay(id);
-  $('screens').close();
-  try{
-    await record('paper:'+ticket,scene);
-    if(requests.get(id)===request)host('apply:'+id+':'+ticket);
-    else await record('paper:'+ticket,null);
-  }catch(e){
-    if(requests.get(id)===request)forgetRequest(id);
-    chooseDisplay(selectedId);toast('无法保存壁纸，请检查可用磁盘空间');
-  }
+  const selection=targets();
+  if(!item||working||screenError||selection.some(d=>requests.has(d.id)||stopping.has(d.id)))return;
+  const list=selection.filter(d=>!isApplied(playing.get(d.id)?.scene));
+  if(!list.length)return;
+  const batch=makeBatch(list,false),scene={...item,stillWallpaper:stillMode};
+  const jobs=list.map(({id})=>{
+    const req={ticket:crypto.randomUUID().replaceAll('-',''),scene,batch};
+    requests.set(id,req);
+    return {id,req};
+  });
+  $('screens').close();chooseDisplay(selectedId);
+  // One ticket per screen keeps completion, failure and unplug independent.
+  const parts=await Promise.all(jobs.map(async({id,req})=>{
+    const key='paper:'+req.ticket;
+    try{
+      await record(key,scene);
+      if(requests.get(id)===req)return id+':'+req.ticket;
+      await record(key,null);
+    }catch(e){
+      if(requests.get(id)===req)playerEvent('failed:'+id+':'+req.ticket);
+    }
+  }));
+  const valid=parts.filter((part,i)=>part&&requests.get(jobs[i].id)===jobs[i].req);
+  if(valid.length)host('apply:'+valid.join(';'));
 }
 function stopSelected(){
-  if(active&&!pending){$('screens').close();host('stop:'+selectedId)}
+  const list=targets().filter(d=>playing.has(d.id));
+  if(!list.length||list.some(d=>requests.has(d.id)||stopping.has(d.id)))return;
+  const batch=makeBatch(list,true);
+  for(const d of list)stopping.set(d.id,batch);
+  $('screens').close();syncStatus();
+  host('stop:'+list.map(d=>d.id).join(','));
 }
 function wireControls(){
+  $('allScreens').onclick=()=>{
+    if(checkedScreens.size===displays.length)checkedScreens.clear();
+    else for(const d of displays)checkedScreens.add(d.id);
+    syncTargets();
+  };
   $('screenClose').onclick=()=>$('screens').close();
   $('applyHere').onclick=applySelected;
   $('stopHere').onclick=stopSelected;

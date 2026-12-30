@@ -22,7 +22,7 @@ try {
    [IO.File]::WriteAllText($public,$rsa.ToXmlString($false),$utf8)
    return
  }
- if ($Version -notmatch '^[1-9][0-9]*\.[0-9]+\.[0-9]+$' -or [Version]$Version -le [Version]'7.4.0'){throw 'Expected a newer three-part version'}
+ if ($Version -notmatch '^[1-9][0-9]*\.[0-9]+\.[0-9]+$' -or [Version]$Version -le [Version]'7.5.0'){throw 'Expected a newer three-part version'}
  New-Item -ItemType Directory -Force -Path $OutDir|Out-Null
  if ($Fixture) {
    # Ephemeral test identity, trusted only in the corresponding QA executable.
@@ -54,7 +54,7 @@ try {
      $sig=$rsa.SignData($bytes,[Security.Cryptography.CryptoConfig]::MapNameToOID('SHA256'))
      $envelope='LUMA1'+[char]10+[Convert]::ToBase64String($sig)+[char]10+[Convert]::ToBase64String($bytes)
      if($envelope.Length -gt 1048576){throw 'Hot update exceeds limit'}
-     $name=if($Fixture){"$kind.lumahot"}else{"Luma-Hot-7.4.0-v$Version.lumahot"}
+     $name=if($Fixture){"$kind.lumahot"}else{"Luma-Hot-7.5.0-v$Version.lumahot"}
      $dest=Join-Path $OutDir $name
      [IO.File]::WriteAllText($dest,$envelope,$utf8)
      Write-Output $dest

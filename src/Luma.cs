@@ -10,7 +10,7 @@ using Microsoft.Web.WebView2.Core;
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly: System.Reflection.AssemblyTitle("留影")]
 [assembly: System.Reflection.AssemblyProduct("留影")]
-[assembly: System.Reflection.AssemblyVersion("7.4.0.0")]
+[assembly: System.Reflection.AssemblyVersion("7.5.0.0")]
 
 class Paper : Form {
     protected override bool ShowWithoutActivation { get { return true; } }
@@ -33,7 +33,7 @@ partial class Luma : Form {
     ToolStripMenuItem hideIcons;
     bool quit,full;
 #if !QA
-    // A previous Luma can keep playing during preview and export.
+    // A previous Luma can keep playing during preview.
     // Never attach a second wallpaper to Explorer while that instance is alive.
     System.Threading.Mutex playback;
     bool ClaimPlayback(){
@@ -58,9 +58,9 @@ partial class Luma : Form {
         data=Path.Combine(root,"test-profile");
 #else
         bool first;
-        using(var mutex=new System.Threading.Mutex(true,"Local\\Luma.Scenery.785102.v7.4",out first)){
+        using(var mutex=new System.Threading.Mutex(true,"Local\\Luma.Scenery.785102.v7.5",out first)){
             if(!first){
-                var wnd=FindWindow(null,"留影 · V7.4");
+                var wnd=FindWindow(null,"留影 · V7.5");
                 if(wnd!=IntPtr.Zero){ShowWindow(wnd,9);SetForegroundWindow(wnd);}
                 return;
             }
@@ -76,7 +76,7 @@ partial class Luma : Form {
 #endif
     }
     public Luma(){
-        Text="留影 · V7.4";BackColor=Color.White;
+        Text="留影 · V7.5";BackColor=Color.White;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.CenterScreen;
         var work=Screen.PrimaryScreen.WorkingArea;
@@ -88,9 +88,9 @@ partial class Luma : Form {
         int width=Math.Min((int)Math.Round(work.Width*.92),(int)Math.Round(height*2.1));
         Size=new Size(width,height);
         MaximizedBounds=work;
-        tray=new NotifyIcon{Text="留影 · V7.4",Icon=Icon};
+        tray=new NotifyIcon{Text="留影 · V7.5",Icon=Icon};
         var menu=new ContextMenuStrip();
-        menu.Items.Add("打开留影 V7.4",null,(a,b)=>Reveal());
+        menu.Items.Add("打开留影 V7.5",null,(a,b)=>Reveal());
         string showFlag=Path.Combine(data,"show-desktop-icons");
         hideIcons=new ToolStripMenuItem("应用壁纸时隐藏桌面图标"){
             CheckOnClick=true,Checked=!File.Exists(showFlag),
@@ -186,11 +186,7 @@ partial class Luma : Form {
         c.SetVirtualHostNameToFolderMapping("luma.local",Path.Combine(root,"src","ui"),CoreWebView2HostResourceAccessKind.DenyCors);
         c.NavigationStarting+=(a,e)=>{if(!e.Uri.StartsWith(site,StringComparison.Ordinal))e.Cancel=true;};
         c.NewWindowRequested+=(a,e)=>e.Handled=true;
-        c.PermissionRequested+=(a,e)=>{
-            if(e.Uri.StartsWith(site,StringComparison.Ordinal)&&e.PermissionKind==CoreWebView2PermissionKind.MultipleAutomaticDownloads)
-                e.State=CoreWebView2PermissionState.Allow;
-        };
-        c.DownloadStarting+=SaveMovie;
+        c.DownloadStarting+=(a,e)=>e.Cancel=true;
         c.WebMessageReceived+=(a,e)=>{
             if(!e.Source.StartsWith(site,StringComparison.Ordinal))return;
             string msg=e.TryGetWebMessageAsString();
@@ -203,30 +199,6 @@ partial class Luma : Form {
         };
         c.Navigate(site+"index.html"+(isPaper?"?wall="+player.Ticket:""));
         return web;
-    }
-#if QA
-    int testNumber=0;
-#endif
-    async void SaveMovie(object a,CoreWebView2DownloadStartingEventArgs e){
-        var op=e.DownloadOperation;
-        if(!op.Uri.StartsWith("blob:"+site,StringComparison.Ordinal)||op.MimeType!="video/mp4"){e.Cancel=true;return;}
-        var defer=e.GetDeferral();
-        try{
-            await Task.Yield();
-            e.Handled=true;
-#if QA
-            e.ResultFilePath=Path.Combine(root,"clip"+(++testNumber)+".mp4");
-#else
-            using(var dialog=new SaveFileDialog{Filter="MP4 视频|*.mp4",DefaultExt="mp4",FileName=Path.GetFileName(e.ResultFilePath),InitialDirectory=Directory.GetParent(root).FullName}){
-                if(dialog.ShowDialog(this)!=DialogResult.OK){e.Cancel=true;return;}
-                e.ResultFilePath=dialog.FileName;
-            }
-#endif
-            op.StateChanged+=(s,b)=>{
-                if(op.State==CoreWebView2DownloadState.Completed){Send(editor,"saved");Log("Export complete");}
-                else if(op.State==CoreWebView2DownloadState.Interrupted)Send(editor,"saveError");
-            };
-        }finally{defer.Complete();}
     }
     async void HandleMessage(Paper player,string msg){
         bool isPaper=player!=null;
@@ -273,8 +245,8 @@ partial class Luma : Form {
         }
         if(msg.StartsWith("edge:")){StartResize(msg.Substring(5));return;}
         if(msg=="displays"){RefreshScreens(false);return;}
-        if(msg.StartsWith("apply:")){await ApplyToDisplay(msg);return;}
-        if(msg.StartsWith("stop:")){StopOne(msg.Substring(5),"stopped");return;}
+        if(msg.StartsWith("apply:")){await ApplyToDisplays(msg);return;}
+        if(msg.StartsWith("stop:")){foreach(var id in msg.Substring(5).Split(','))StopOne(id,"stopped");return;}
         if(msg.StartsWith("update:")){await HandleUpdate(msg);return;}
         switch(msg){
             case "dark":case "light":

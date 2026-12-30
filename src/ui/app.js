@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id), one=q=>document.querySelector(q);
 const wall=new URLSearchParams(location.search).has('wall'), host=s=>window.chrome.webview.postMessage(s);
 const icons={
+live:'M17.5 12a5.5 5.5 0 1 1-11 0 5.5 5.5 0 1 1 11 0M12 10.7a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 1 0 0-2.6M12 2.5a9.5 9.5 0 1 0 .001 0',
 plus:'M12 4v16M4 12h16',
 more:'M4 12h.1M12 12h.1M20 12h.1',
 mountain:'M2 19l7-12 5 8 3-5 5 9zM6.5 11.5l2.4 1.1 2.2-1.6M18 5.2a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 1 1 3.4 0Z',
@@ -18,7 +19,7 @@ moon:'M20.5 14A9.3 9.3 0 0 1 10 3.5 9.2 9.2 0 1 0 20.5 14Z',
 sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0',
 min:'M4 12h16',max:'M5 5h14v14H5z',x:'M5 5l14 14M19 5L5 19',
 monitor:'M3 4h18v13H3zM12 17v4m-5 0h10',upload:'M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6',
-download:'M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5',expand:'M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6',
+expand:'M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6',
 compare:'M12 2v20M8 5H3v14h5m8 0h5V5h-5',play:'M6 3v18l14-9z',pause:'M8 5v14M16 5v14',
 stop:'M5 5h14v14H5z',grid:'M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z',
 image:'M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M15 8h1',left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6'
@@ -29,7 +30,25 @@ const effects='夏夜流萤 细雨落窗 漫天轻雪 极光漫舞 湖心涟漪 
 const categories=['风景','人像','动漫角色','宠物','静物'];
 const view=$('view');
 function loopSeconds(scene){return scene?.seconds||(scene?.idyll?36:scene?.pet?24:12)}
-let renderer,item,latest,library=petScenes[0],tab=2,time=0,prev=0,dirty=true,paused=false,hidden=false,compare=false,working=false,version=0,toastTimer,exporting=false,cancelled=false;
+let renderer,item,latest,library=petScenes[0],tab=2,time=0,prev=0,dirty=true,paused=false,hidden=false,compare=false,working=false,version=0,toastTimer;
+let stillMode=!wall&&localStorage.wallpaperMode==='still';
+const previewMode=()=>stillMode||compare?-1:item.mode;
+const modeName=still=>still?'静态':'动态';
+function syncMotion(){
+  const b=$('motion');
+  b.innerHTML=icon(stillMode?'image':'live')+modeName(stillMode);
+  b.title='切换到'+modeName(!stillMode)+'壁纸';
+  b.setAttribute('aria-label','动态壁纸');
+  b.setAttribute('aria-pressed',String(!stillMode));
+  $('play').hidden=$('compare').hidden=stillMode;
+}
+function toggleMotion(){
+  if(!item||working)return;
+  stillMode=!stillMode;paused=compare=false;
+  localStorage.wallpaperMode=stillMode?'still':'live';
+  syncMotion();syncPlay();syncStatus();paint();
+  if(same(item,active)&&!isApplied(active)&&displays.length===1)toast('点击下方应用按钮，切换桌面壁纸模式');
+}
 function toast(s,delay=3200){clearTimeout(toastTimer);$('toast').textContent=s;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,delay)}
 function fail(err){
   console.error(err);host('error:'+String(err));
@@ -89,32 +108,42 @@ function paint(){
   const rect=$('stage').getBoundingClientRect(),ratio=targetRatio();
   let w=Math.round(Math.min(rect.width,rect.height*ratio)*devicePixelRatio);
   if(w<1)return;
-  renderer.draw(w,Math.round(w/ratio),settings(compare?-1:item.mode),time);
+  renderer.draw(w,Math.round(w/ratio),settings(previewMode()),time);
 
   dirty=false;
 }
+// A still desktop has no animation loop. It only repaints when its bounds or visibility change.
+function invalidate(){
+  dirty=true;
+  if(wall&&stillMode&&item&&!hidden)paint();
+}
 function animate(now){
   requestAnimationFrame(animate);
-  if(hidden||exporting||expanded||!wall&&document.querySelector('dialog[open]'))return;
-  if(dirty||(!paused&&!compare&&now-prev>=32)){
-    if(!paused&&!compare&&item)time=(time+Math.min(100,now-prev)/(1000*loopSeconds(item)))%1;
+  if(hidden||expanded||!wall&&document.querySelector('dialog[open]'))return;
+  const moving=!stillMode&&!paused&&!compare;
+  if(dirty||(moving&&now-prev>=32)){
+    if(moving&&item)time=(time+Math.min(100,now-prev)/(1000*loopSeconds(item)))%1;
     prev=now;paint();
   }
 }
 let expanded=false,tabView=2,active=null,pending=null,cardList=[];
 const same=(a,b)=>!!a&&!!b&&(a.src?b.src===a.src:!!b.blob&&a.uid===b.uid&&a.mode===b.mode&&a.anime===b.anime&&JSON.stringify(a.anchor)===JSON.stringify(b.anchor));
 
+function isApplied(scene){
+  if(!scene||!item||!!scene.stillWallpaper!==stillMode)return false;
+  return same(item,stillMode&&item.blob?{...scene,mode:item.mode}:scene);
+}
 function syncStatus(){
   const multi=displays.length>1;
   $('stop').hidden=!active||multi;
-  $('stop').disabled=!!pending;
+  $('stop').disabled=!!pending||stopping.has(selectedId);
   $('stop').title=active?'停止「'+active.name+'」并恢复桌面':'停止壁纸';
   $('stop').setAttribute('aria-label',$('stop').title);
-  const on=same(item,active);
+  const on=isApplied(active);
   $('apply').innerHTML=icon(multi?'dual':on?'check':'set');
-  label($('apply'),multi?'应用到哪个屏幕？':on?'桌面使用中':'设为桌面壁纸');
+  label($('apply'),multi?'选择屏幕，可多选':on?'桌面使用中':'设为'+modeName(stillMode)+'壁纸');
   $('apply').classList.toggle('used',on&&!multi);
-  $('apply').disabled=!!(working||!item||(!multi&&(on||pending)));
+  $('apply').disabled=!!(working||!item||(!multi&&(on||pending||stopping.has(selectedId))));
   if($('screens').open)syncTargets();
   for(const b of document.querySelectorAll('.card')){
     const current=same(item,b.scene),used=same(active,b.scene);
@@ -205,7 +234,7 @@ async function load(data,recognize=false){
     renderer.load(canvas,clean);renderer.setMask(next.mask);
 
     item=next;time=0;
-    if(wall){paint();host('ready');return}
+    if(wall){stillMode=!!item.stillWallpaper;paint();host('ready');return}
     syncPlay();
     if(next.blob){
       if(recognize&&next.category===3)next.mode=recommend(3,next.mood,next.indoor);
@@ -220,7 +249,7 @@ async function load(data,recognize=false){
   }catch(err){
     if(wall)fail(err);else {toast('图片读取失败，请换一张 JPG、PNG、WebP 或 BMP');host('log:'+err)}
   }finally{
-    if(id===version){working=false;lockEditor(false);$('busy').hidden=true;$('export').disabled=!item;syncStatus()}
+    if(id===version){working=false;lockEditor(false);$('busy').hidden=true;syncStatus()}
   }
 }
 function syncPlay(){
@@ -228,7 +257,7 @@ function syncPlay(){
   label($('play'),(paused?'播放':'暂停')+'预览（空格）');dirty=true;
 }
 function ingest(file){
-  if(!file||exporting||$('dialog').open||$('screens').open||$('updates').open||expanded||working)return;
+  if(!file||$('screens').open||$('updates').open||expanded||working)return;
   if(!/\.(png|jpe?g|webp|bmp)$/i.test(file.name))return toast('支持 JPG、PNG、WebP 和 BMP 图片');
   load({name:file.name.replace(/\.[^.]+$/,''),blob:file},true);
 }
@@ -237,7 +266,7 @@ function toggleFull(){
   host(full?'full':'restore');label($('full'),full?'退出全屏（Esc）':'全屏预览（F）');dirty=true;
 }
 function stepChoice(dir){
-  if(working||exporting)return;
+  if(working)return;
   const bs=[...(expanded?$('atlasCards'):$('choices')).children],index=bs.findIndex(b=>b.classList.contains('current'));
   if(!bs.length)return;
   if(expanded){
@@ -263,7 +292,7 @@ function wire(){
   ['min','max','close'].forEach(k=>$(k).onclick=()=>host(k));
   $('pick').onclick=()=>$('file').click();
   $('file').onchange=e=>{ingest(e.target.files[0]);e.target.value=''};
-  window.ondragover=e=>{e.preventDefault();if(!$('dialog').open&&!expanded)$('drop').hidden=false};
+  window.ondragover=e=>{e.preventDefault();if(!document.querySelector('dialog[open]'))$('drop').hidden=false};
   window.ondragleave=e=>{if(!e.relatedTarget)$('drop').hidden=true};
   window.ondrop=e=>{e.preventDefault();$('drop').hidden=true;ingest(e.dataTransfer.files[0])};
   $('category').onchange=e=>{
@@ -284,7 +313,8 @@ function wire(){
   },{passive:false});
   $('library').onclick=()=>item?.blob?load(library):catalog(!expanded);
   $('back').onclick=()=>{catalog(false);load(latest)};
-  $('play').onclick=()=>{paused=!paused;syncPlay()};
+  syncMotion();$('motion').onclick=toggleMotion;
+  $('play').onclick=()=>{if(!stillMode){paused=!paused;syncPlay()}};
   $('compare').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);compare=true;syncPlay()};
   window.onpointerup=window.onpointercancel=window.onblur=()=>{if(compare){compare=false;syncPlay()}};
   $('full').onclick=toggleFull;
@@ -294,7 +324,7 @@ function wire(){
     if(e.ctrlKey&&['+','=','-','0'].includes(e.key)){
       e.preventDefault();host(e.key==='0'?'zoom0':e.key==='-'?'zoom-':'zoom+');return;
     }
-    if($('extras').matches(':popover-open')||$('dialog').open||$('screens').open||$('updates').open||e.target.tagName==='SELECT')return;
+    if($('extras').matches(':popover-open')||$('screens').open||$('updates').open||e.target.tagName==='SELECT')return;
     if(e.key==='Escape'&&expanded){catalog(false);return}
     if(expanded){
       if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();stepChoice(e.key==='ArrowRight'?1:-1)}
@@ -308,94 +338,11 @@ function wire(){
     }
   };
   wireControls();
-  $('export').onclick=()=>{
-    $('info').textContent=displayMode(item,item.mode)+'  ·  '+loopSeconds(item)+' 秒无缝循环  ·  30 帧/秒';
-    if(exporting)return;
-    $('bar').value=0;$('aspect').value='wide';$('dialog').showModal();proof();
-  };
-  $('cancelX').onclick=$('cancel').onclick=()=>{cancelled=true;$('dialog').close()};
-  $('dialog').oncancel=()=>cancelled=true;
-  $('save').onclick=exportLoop;
-  $('aspect').onchange=$('quality').onchange=proof;
-}
-function dimensions(quality){
-  const maxW=quality*16/9;
-  const ratio=$('aspect').value==='screen'?targetRatio():16/9;
-  const major=Math.max(1/ratio,ratio);
-  const edge=Math.min(quality,maxW/major);
-  const n=Math.max(2,Math.round(edge/2)*2),m=Math.min(maxW,Math.round(edge*major/2)*2);
-  return ratio>=1?[m,n]:[n,m];
-}
-function proof(){
-  for(const option of $('quality').options)option.textContent=dimensions(+option.value).join(' × ');
-  const [w,h]=dimensions(+$('quality').value),scale=480/Math.max(w,h);
-  const c=$('proof');c.width=Math.round(w*scale);c.height=Math.round(h*scale);
-  renderer.draw(c.width,c.height,settings(item.mode,w/h),time);
-  c.getContext('2d').drawImage(view,0,0);paint();
-}
-async function encode(quality){
-  const [w,h]=dimensions(quality);
-  const off=new OffscreenCanvas(w,h);
-  
-  const frameImage=await decode(currentImage(item)||await (await fetch(item.src)).blob());
-  const render=new Renderer(off);
-  const frames=30*loopSeconds(item);
-  render.load(frameImage,item.clean?await decode(await (await fetch(item.clean)).blob()):null);render.setMask(item.mask);
-
-  const mux=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:w,height:h},fastStart:'in-memory'});
-  // A cold hardware encoder often starves its first I-frame of detail.
-  // Warm it on the final second, then begin the real loop with a fresh IDR.
-  const lead=30,offset=1e6;
-  let problem,decoderConfig,framesWritten=0;
-  function receive(chunk,meta){
-    if(meta?.decoderConfig)decoderConfig=meta.decoderConfig;
-    const pts=chunk.timestamp-offset;
-    if(pts<0||problem)return;
-    if(!framesWritten&&(pts!==0||chunk.type!=='key')){
-      problem=Error('Missing initial keyframe');return;
-    }
-    if(!framesWritten&&decoderConfig)meta={...meta,decoderConfig};
-    try{mux.addVideoChunk(chunk,meta,pts);framesWritten++}catch(e){problem=e}
-  }
-  const enc=new VideoEncoder({output:receive,error:e=>problem=e});
-  try{
-    enc.configure({codec:'avc1.640028',width:w,height:h,bitrate:quality===1080?18000000:8600000,framerate:30,avc:{format:'avc'}});
-    const cfg=settings(item.mode,w/h);
-    for(let i=-lead;i<frames;i++){
-      if(cancelled)return;
-      if(problem)throw problem;
-      render.draw(w,h,cfg,(i<0?frames+i:i)/frames);
-
-      const frame=new VideoFrame(off,{timestamp:offset+Math.round(i*1e6/30),duration:Math.round((i+1)*1e6/30)-Math.round(i*1e6/30)});
-      enc.encode(frame,{keyFrame:i===-lead||i%180===0});frame.close();
-      if(enc.encodeQueueSize>5||i%6===0){
-        do{await new Promise(r=>setTimeout(r,4))}while(enc.encodeQueueSize>5&&!problem&&!cancelled);
-        $('bar').value=(i+lead+1)/(frames+lead);
-      }
-    }
-    await enc.flush();if(problem)throw problem;
-    if(framesWritten!==frames)throw Error('Incomplete video');
-    mux.finalize();
-    return new Blob([mux.target.buffer],{type:'video/mp4'});
-  }finally{if(enc.state!=='closed')enc.close();render.gl?.getExtension('WEBGL_lose_context')?.loseContext()}
-}
-async function exportLoop(){
-  exporting=true;cancelled=false;$('save').disabled=$('aspect').disabled=$('quality').disabled=true;$('save').textContent='生成中…';
-  try{
-    const blob=await encode(+$('quality').value);
-    if(!blob||cancelled)return;
-    const link=document.createElement('a');link.href=URL.createObjectURL(blob);
-    link.download=item.name+' - '+displayMode(item,item.mode)+'.mp4';link.click();
-    setTimeout(()=>URL.revokeObjectURL(link.href),60000);
-  }catch(e){toast('视频编码失败，请检查 H.264 支持或改用 720p');host('log:'+e)}
-  finally{
-    $('dialog').close();exporting=false;dirty=true;$('save').disabled=$('aspect').disabled=$('quality').disabled=false;$('save').textContent='开始导出';
-  }
 }
 function layout(){
   document.documentElement.style.setProperty('--ratio',targetRatio());
-  if(!wall&&item){arrange();if($('dialog').open&&!exporting)proof()}
-  dirty=true;
+  if(!wall&&item)arrange();
+  invalidate();
 }
 async function start(){
   document.body.classList.toggle('wall',wall);
@@ -403,23 +350,22 @@ async function start(){
   await hotSwap.start();
   layout();
   window.addEventListener('resize',layout);
-  new ResizeObserver(()=>{dirty=true}).observe($('stage'));
+  new ResizeObserver(invalidate).observe($('stage'));
   chrome.webview.addEventListener('message',async({data})=>{
     if(data.startsWith('displays:')||data==='screensError'){receiveDisplays(data);return;}
     if(data.startsWith('updater:')){updateEvent(data.slice(8));return;}
     if(data==='maximized'||data==='windowed')document.body.classList.toggle('maximized',data==='maximized');
     if(playerEvent(data))return;
-    if(data==='hide'||data==='show'){hidden=data==='hide';dirty=true}
-    if(data==='saved')toast('视频已保存');
-    if(data==='saveError')toast('保存失败，请检查目标文件夹');
+    if(data==='hide'||data==='show'){hidden=data==='hide';invalidate()}
   });
-  requestAnimationFrame(animate);
   if(wall){
     const scene=await record('paper:'+new URLSearchParams(location.search).get('wall'));
     if(!scene)throw Error('壁纸数据不存在');
     await load(scene);
+    if(!stillMode)requestAnimationFrame(animate);
   }
   else{
+    requestAnimationFrame(animate);
     wire();host('displays');
     latest=await record('last').catch(()=>null);
     await load(latest||library);

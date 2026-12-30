@@ -34,7 +34,7 @@ class Sandbox {
                 if(id==pi.pid && IsWindowVisible(wnd)){
                     var title=new System.Text.StringBuilder(128);
                     GetWindowText(wnd,title,128);
-                    if(title.ToString()=="留影 · V7.4"){
+                    if(title.ToString()=="留影 · V7.5"){
                         seen=PostMessage(wnd,16,IntPtr.Zero,IntPtr.Zero);
                     }
                 }

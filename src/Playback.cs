@@ -67,17 +67,31 @@ partial class Luma {
         Send(editor,"displays:"+summary);
         return true;
     }
-    async Task ApplyToDisplay(string msg){
-        string[] fields=msg.Split(':');
-        Guid ticket;
-        if(fields.Length!=3||!Guid.TryParseExact(fields[2],"N",out ticket))return;
-        string id=fields[1],token=fields[2],reply=":"+id+":"+token;
-        if(switching||!RefreshScreens(false)||Target(id)==null||staging.ContainsKey(id)){
-            Send(editor,"failed"+reply);return;
+    async Task ApplyToDisplays(string msg){
+        // Resolve the complete selection against one current topology. Never
+        // redirect a disconnected target to the primary screen.
+        var batch=new Dictionary<string,string>();
+        foreach(string part in msg.Substring(6).Split(';')){
+            string[] fields=part.Split(':');
+            Guid ticket;
+            if(fields.Length!=2||!Guid.TryParseExact(fields[1],"N",out ticket)||batch.ContainsKey(fields[0]))return;
+            batch.Add(fields[0],fields[1]);
         }
+        bool ready=!switching&&RefreshScreens(false);
+        var starts=new List<Task>();
+        foreach(var entry in batch){
+            string id=entry.Key,token=entry.Value,reply=":"+id+":"+token;
+            if(!ready||Target(id)==null||staging.ContainsKey(id)){
+                Send(editor,"failed"+reply);continue;
+            }
 #if !QA
-        if(!ClaimPlayback()){Send(editor,"oldVersion"+reply);return;}
+            if(!ClaimPlayback()){Send(editor,"oldVersion"+reply);continue;}
 #endif
+            starts.Add(StartDisplay(id,token));
+        }
+        await Task.WhenAll(starts);
+    }
+    async Task StartDisplay(string id,string token){
         Paper p=null;
         try{
             p=new Paper(Target(id),token);
@@ -93,7 +107,7 @@ partial class Luma {
         }catch(Exception ex){
             Log("Display startup: "+ex.Message);
             if(p!=null)PlayerFailed(p);
-            else{Send(editor,"failed"+reply);SyncTray();}
+            else{Send(editor,"failed:"+id+":"+token);SyncTray();}
         }
     }
     async void WatchLoading(Paper player){
@@ -148,7 +162,7 @@ partial class Luma {
         var report=new List<string>();
         foreach(var p in new List<Paper>(live.Values)){
             var bounds=p.RectangleToScreen(p.ClientRectangle);
-            var state=await p.Browser.ExecuteScriptAsync("[item.src || item.name,item.mode,view.width,view.height]");
+            var state=await p.Browser.ExecuteScriptAsync("[item.src || item.name,item.mode,view.width,view.height,stillMode,time,previewMode()]");
             report.Add(p.Target+","+bounds.X+","+bounds.Y+","+bounds.Width+","+bounds.Height+","+state);
         }
         Send(editor,"probe:"+String.Join(";",report.ToArray()));
