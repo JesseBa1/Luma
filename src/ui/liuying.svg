@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="sky" x2=".32" y2="1">
+      <stop stop-color="#fff8af"/><stop offset=".36" stop-color="#ffce54"/><stop offset=".64" stop-color="#ff8545"/><stop offset="1" stop-color="#fa666c"/>
+    </linearGradient>
+    <linearGradient id="lake" x1=".1" y1="0" x2=".77" y2="1">
+      <stop stop-color="#6571be"/><stop offset=".38" stop-color="#3a478c"/><stop offset="1" stop-color="#151b42"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fffde0"/><stop offset="1" stop-color="#ffab49"/></linearGradient>
+    <linearGradient id="shine" x2=".4" y2="1"><stop stop-color="#ffffed"/><stop offset=".58" stop-color="#fff9d1" stop-opacity=".04"/><stop offset="1" stop-color="#ecbcff" stop-opacity=".24"/></linearGradient>
+    <clipPath id="shape"><path id="rim" d="M128 6C35 6 6 8 6 103v50c0 87 22 97 98 97h48c76 0 98-10 98-97v-50C250 8 221 6 128 6Z"/></clipPath>
+  </defs>
+  <g clip-path="url(#shape)">
+    <path fill="url(#sky)" d="M0 0h256v256H0z"/>
+    <circle cx="141" cy="109" r="57" fill="#fffee3"/>
+    <path fill="#d66453" d="M256 86C202 88 197 126 116 142l140 3z"/>
+    <path fill="#814b77" d="M0 91c58 3 85 50 161 53L0 161z"/>
+    <path fill="url(#lake)" d="M0 110c57 1 82 34 148 34 45 0 89-31 108-31v143H0z"/>
+    <path fill="url(#gold)" d="M78 144c43-6 78-6 121-3 6 1 5 6-2 7l-53 7c-6 1-7 4 0 5l22 3c8 1 9 6-1 8l-45 9c-17 3-13 6-6 8l24 6c8 2 6 6-2 7l-57 8c-6 1-7-3-2-5l27-7c4-1 4-3-2-4l-24-4c-12-2-11-9 1-12l54-12c5-1 4-3 0-3l-30-3c-7-1-7-5 1-6l20-3c4-1 4-2-1-2l-45-1c-5 0-5-3 0-3z"/>
+    <use href="#rim" fill="none" stroke="url(#shine)" stroke-width="9"/>
+  </g>
+</svg>

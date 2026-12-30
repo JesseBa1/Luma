@@ -4,12 +4,12 @@ async function shot(name){
  await wait(365);
  const stage=$('stage').getBoundingClientRect();
  let issues=[];
- for(const n of document.querySelectorAll('button,select,h1,.card span,.row,#meta,.shelf,.pages,#page,header,dialog')){
+ for(const n of document.querySelectorAll('button,select,.row,#stage,footer,#choices,header,dialog')){
   let r=n.getBoundingClientRect();
   if(!r.width||r.height<1)continue;
   let id=n.id||n.title||n.className||n.tagName;
   if(n.scrollWidth>n.clientWidth+1||n.scrollHeight>n.clientHeight+1)issues.push(id+' overflow');
-  if(r.x<-.5||r.y<-.5||r.right>innerWidth+.6||r.bottom>innerHeight+.6)issues.push(id+' exceeds');
+  if(!n.closest('#atlasCards')&&(r.x<-.5||r.y<-.5||r.right>innerWidth+.6||r.bottom>innerHeight+.6))issues.push(id+' exceeds');
  }
  host('review '+JSON.stringify([name,item.name,innerWidth,innerHeight,devicePixelRatio,Math.round(stage.width),Math.round(stage.height),expanded,[...document.querySelectorAll('#choices .card.current')].map(b=>[b.title,b.hidden]),issues]));
  host('shot-'+name);await wait(220)
@@ -25,17 +25,29 @@ const res=async(w,h)=>{
 try{
  const start=[screen.width,screen.height];host('screen '+start);
  test(item.idyll===1,'first');
- await shot('first');await click('next');key('ArrowRight');await ready();
- test(item.pet===1&&page===1,'right on second page');await shot('second7');
+ await shot('first');
+ const tint=()=>$('apply').style.getPropertyValue('--hue');
+ const warm=tint();
+ const neutral=getComputedStyle($('pick')).backgroundColor;
+ await click('prev');await wait(470);test(item.src===petScenes.at(-1).src,'wrap left');
+ await click('next');await wait(470);test(item.idyll===1,'wrap right');
+ await load(collection[0]);await shot('natural');const meadow=tint();
+ await load(petScenes[1]);await shot('ocean');const ocean=tint();
+ await click('theme');await shot('nightSea');await click('theme');
+ await load(collection[17]);await shot('sunset');
+ host('tints '+[warm,meadow,ocean,tint()]);
+ test(warm!==ocean&&meadow!==ocean&&getComputedStyle($('pick')).backgroundColor===neutral,'only apply tinted');
+ await load(petScenes[0]);await click('more');await shot('more');await click('about');test($('updates').open&&!$('extras').matches(':popover-open'),'more to updates');await click('aboutClose');await click('next');await wait(440);key('ArrowRight');await ready();await wait(460);
+ test(item.idyll===3,'right after next');await shot('second7');
  await click('play');const old=item,mark=time;await click('library');$('atlasTabs').children[0].click();await shot('atNatural');key('Escape');await ready();
- test(!expanded&&item===old&&paused&&time===mark&&page===1,'escape restores');
+ test(!expanded&&item===old&&paused&&time===mark,'escape restores');
  await click('library');$('atlasTabs').children[1].click();test($('atlasCards').children.length===11,'new city card');await shot('atCity');
  $('atlasCards').lastChild.click();await ready();test(item.src==='coast.png'&&tab===1&&paused,'train via atlas');await shot('train7');
  await click('play');await load(petScenes[4]);await vp(1366,733);await shot('wide7');
  await vp(1880,990);await shot('wider7');await vp(988,818);await click('library');await shot('atPets');catalog(false);
  await click('apply');await wait(1200);test(active?.idyll===5,'active status');await shot('active7');await load(petScenes[1]);await wait(2100);await shot('other7');
  test(one('#choices .playing')?.scene.idyll===5&&one('#choices .current').scene.idyll===2,'active badge');await click('stop');await wait(380);test(!active,'stop');
- await click('theme');await shot("light7");await click('theme');await click('full');await wait(2000);await shot('immersive');key('Escape');await wait(300);
+ await click('theme');await shot("dark7");await click('theme');await click('full');await wait(2000);await shot('immersive');key('Escape');await wait(300);
  await load(collection[9]);await click('export');change("aspect","screen");await shot('proof7');await exportLoop();await wait(440);
  await vp(620,490);for(let j=0;j<4;j++)host('zoom+');await shot('small7');await click('library');$('atlasTabs').children[1].click();await shot('smallGrid7');$('atlasCards').lastChild.click();await ready();test(item.src===sample.src&&tab===1,'small train');
  await res(1080,1920);await shot("pSmall");await click("export");change("aspect","screen");change("quality","720");await shot("pExport");await exportLoop();await wait(520);

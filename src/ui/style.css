@@ -1,13 +1,12 @@
-/* The tinted backdrop uses the loaded image. Only the editor gets this layer. */
-:root{--pad:clamp(16px,3.7vw,46px);--top:clamp(56px,8.6vh,80px);--bottom:clamp(15px,3vh,34px);
- --info:clamp(65px,9.6vh,92px);--nav:clamp(48px,7.1vh,68px);--strip:clamp(71px,12vh,152px);--ratio:1.77778;
- --ink:#12242d;--secondary:#36484e;--accent:#005c52;--tint:#b9ffeb66;--line:#ffffff68;
- --pane:linear-gradient(162deg,#ffffff73,#f3ffff3d 56%,#ffffff66);--edge:#ffffffc2;--rim:#ffffffde;--lift:#29493e18;--wash:#ecf3f69e;
+/* Window tint is sampled from the current wallpaper. */
+:root{--top:clamp(60px,10.6vh,110px);--ratio:1.77778;
+ --ink:#12242d;--secondary:#36484e;--accent:#364961;--tint:#99a5bf35;--line:#ffffff68;
+ --edge:#ffffffc2;--rim:#ffffffde;--lift:#29493e18;--wash:#ecf3f69e;
  --veil:#f5fcffee;--muted:#effffc4a;--shade:#e6f1f794;--glow:#ffffff99;color-scheme:light}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body.dark{--ink:#f8fbff;--secondary:#e3ebf3d4;--accent:#a7fae6;--tint:#a9ffdf24;--line:#ffffff21;
- --pane:linear-gradient(156deg,#ffffff26,#edffff0a 51%,#fff2);--edge:#ffffff38;--rim:#ffffff59;--lift:#090f1a33;--wash:#0b142599;
+body.dark{--ink:#f8fbff;--secondary:#e3ebf3d4;--accent:#e6efff;--tint:#cedbff24;--line:#ffffff21;
+ --edge:#ffffff38;--rim:#ffffff59;--lift:#090f1a33;--wash:#0b142599;
  --veil:#171f2ad9;--muted:#effffc16;--shade:#07111996;--glow:#ffffff5c;color-scheme:dark}
 body{margin:0;position:relative;height:100vh;isolation:isolate;overflow:hidden;font:14px/1.4 "Segoe UI","Microsoft YaHei UI",sans-serif;color:var(--ink);
  background:linear-gradient(130deg,#678393,#4c675a);display:flex;flex-direction:column;user-select:none}
@@ -25,65 +24,29 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outlin
 svg{display:block;flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 em{font-style:normal}
 .grow{flex:1;min-width:3px}
-.row,header,.system,#tabs,.tools,.pages{display:flex;align-items:center}
-header{width:100%;height:var(--top);flex-shrink:0;app-region:drag;padding:0 calc(var(--pad) - 10px) 0 var(--pad);gap:6px;white-space:nowrap}
-header button{app-region:no-drag;font-size:13px}
-.logo{width:32px;height:32px;border-radius:11px;stroke:none;box-shadow:0 4px 10px #021b1b1a}
-header strong{margin:-2px 0 0 4px;font-size:22px;font-weight:650;letter-spacing:-.8px}
-.brand{font-size:13px;letter-spacing:1px;margin:3px 0 0 3px}
-.system{gap:2px;border-left:1px solid var(--line);padding-left:9px;margin-left:3px}
-.system button,#theme,#about,#fold,.pages button{width:34px;height:32px;padding:0;color:var(--secondary)}
-#close:hover{background:#d04c59ba;color:white}
-#stop{color:#ffceb7}.dark #stop:hover{background:#ffd2ca1a}body:not(.dark) #stop{color:#8c3021}
-.glass,select,:is(#tabs,#atlasTabs) button.active,.catalog #library{background:var(--pane);backdrop-filter:blur(19px) saturate(155%);
- border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--rim),inset 0 -1px 2px #ffffff1f,inset 0 0 10px #ffffff0f,0 3px 9px var(--lift)}
-.glass{isolation:isolate;overflow:hidden;text-shadow:0 1px 1px var(--lift)}
+/* Thin optical rim over a translucent surface. The fill has no bevel. */
+.glass,select{
+ --surface:rgb(255 255 255 / .19);--lit:#ffffffab;--faint:#ffffff10;
+ background:var(--surface);backdrop-filter:blur(16px) saturate(1.14) brightness(1.035);
+ border:none;box-shadow:0 1px 1px #12203505,0 3px 11px -4px #13223421}
+.dark :is(.glass,select){--surface:#18233926;--lit:#ffffff75;--faint:#ffffff08}
+.glass{isolation:isolate;overflow:hidden}
 .glass:before,.glass:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit}
-.glass:before{background:radial-gradient(65% 99% at 16% -36%,#ffffffa3,transparent 93%),radial-gradient(57% 74% at 93% 133%,var(--glow),transparent 96%)}
-.glass:after{opacity:0;background:radial-gradient(84px 49px at var(--mx,50%) var(--my,0%),var(--glow),transparent 90%);transition:opacity .22s}
-.glass:hover:after{opacity:.6}.glass:hover{transform:translateY(-1px)}.glass:active{transform:scale(.976)}
-#pick,#effect{background-color:var(--tint);color:var(--accent)}
-#pick{padding:0 16px;border-color:#b8ffeb6b}
-.glass.primary{font-weight:650;color:#092d2a;text-shadow:0 1px #eaffff50;
- background:linear-gradient(151deg,#ddfff4a6,#9fffe666 32%,#49dcb579 68%,#b1ffee70),linear-gradient(177deg,#96ffdddb,#64debdd6);
- border-color:#d6fff2b8;box-shadow:inset 0 1px 1px #fff9,inset 0 -2px 5px #e4fff680,0 4px 14px #04473a33}
-.primary:hover{filter:brightness(1.06)}
-#stage{width:100%;position:relative;flex:none;aspect-ratio:var(--ratio);border-radius:18px;overflow:hidden;color:white;
- background:#0e182557;box-shadow:0 9px 27px #06102229,0 0 0 1px var(--edge);isolation:isolate}
-#view,.overlay{position:absolute;inset:0;width:100%;height:100%}
-.overlay{border-radius:inherit;box-shadow:inset 0 1px #ffffff42}
-.draggable .overlay{cursor:grab}.draggable .overlay:active{cursor:grabbing}
-.live{display:flex;align-items:center;gap:7px;position:absolute;top:16px;left:16px;padding:6px 11px;font-size:12px;
- border-radius:22px;border:1px solid #fff4;box-shadow:0 2px 7px #0f142319,inset 0 1px #ffffff26;
- background:linear-gradient(125deg,#111b27a8,#1c273482);backdrop-filter:blur(18px) saturate(135%)}
-.live b{width:7px;height:7px;border-radius:50%;background:#87f6d1;box-shadow:0 0 9px #80ffc0a1}
-.paused .live b{background:#f8d49f;box-shadow:none}
-.tools{position:absolute;bottom:0;width:100%;padding:28px 14px 11px;gap:5px;background:linear-gradient(transparent,#05111c8a)}
-.tools button{width:34px;height:33px;padding:0;filter:drop-shadow(0 1px 2px #0005)}
-.tools button:hover{background:#fff3;backdrop-filter:blur(9px)}.tools svg{width:19px;height:19px}
-#play svg{stroke-width:2.4}
-.detail{height:var(--info);gap:12px;flex:none;border-bottom:1px solid var(--line)}
-.heading{min-width:0}
-h1,h2{margin:0;font-weight:620;white-space:nowrap}
-h1{font-size:20px;text-overflow:ellipsis;overflow:hidden}h2{font-size:15px}
-#effect{flex:none;font-size:12px;border:1px solid var(--line);padding:3px 9px;border-radius:8px;margin-left:11px;white-space:nowrap}
-#meta{font-size:12px;display:block;color:var(--secondary);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.detail button{height:41px;padding:0 18px;font-size:14px;border-radius:13px}
-.detail svg{width:18px;height:18px}
-.browse{height:var(--nav);gap:16px;white-space:nowrap}
-:is(#tabs,#atlasTabs){padding:3px;gap:2px;border-radius:13px;background:#23364524;box-shadow:inset 0 1px 3px #0314241c,0 1px 0 #ffffff22}
-:is(#tabs,#atlasTabs) button{gap:0;border-radius:10px;height:28px;font-size:13px;padding:0 13px;color:var(--secondary)}
-:is(#tabs,#atlasTabs) button.active{color:var(--ink);font-weight:600;padding:0 12px;background-color:var(--muted)}
-.pages{gap:10px}
-#page{font-size:12px;font-variant-numeric:tabular-nums;color:var(--secondary)}
-.pages button{height:29px;width:29px;border-radius:50%}
-#choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px;grid-auto-rows:var(--strip)}
-.card{width:100%;height:100%;border-radius:12px;overflow:hidden;padding:0;display:block;background:#232e3f44;text-align:left;box-shadow:0 3px 8px #0c18212e}
-.card img,.card canvas{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;transition:transform .38s}
-.card:hover img,.card:hover canvas{transform:scale(1.045)}
-.card span{position:absolute;bottom:0;left:0;right:0;padding:23px 10px 8px;background:linear-gradient(transparent,#06101cd1);font-size:13px;font-weight:500;color:#fff;text-shadow:0 1px 3px #030a10a8}
-.card em{float:right;font-size:10px;color:#baffed;background:#11393399;border-radius:7px;padding:1px 4px}
-.card:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff30}
+.glass:before{
+ padding:1px;
+ background:linear-gradient(145deg,var(--lit),var(--faint) 34%,#fff3 58%,var(--lit) 95%);
+ mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+ mask-composite:exclude}
+.glass:after{opacity:0;background:radial-gradient(78px 65px at var(--mx,50%) var(--my,0%),#fffd,transparent 83%);transition:opacity .28s}
+button.glass:hover:after{opacity:.32}
+button.glass:active{transform:scale(.955)}
+.glass.primary{font-weight:600}
+#apply{
+ background:linear-gradient(135deg,#ffffff2e,transparent 60%),
+  hsl(var(--hue,210) var(--sat,0%) 72% / .46);
+ color:hsl(var(--hue,210) var(--sat,0%) 12%);
+ box-shadow:0 3px 12px -4px hsl(var(--hue,210) var(--sat,0%) 22% / .21)}
+.dark #apply{background:hsl(var(--hue,210) var(--sat,0%) 58% / .28);color:#fff}
 select{appearance:auto;height:32px;background-color:var(--muted);padding:0 10px}option{color:CanvasText;background:Canvas}
 dialog{color:var(--ink);width:min(390px,90vw);border:1px solid var(--edge);background:var(--veil);box-shadow:0 16px 65px #040e2052,inset 0 1px var(--rim);backdrop-filter:blur(35px) saturate(125%);padding:22px 24px;border-radius:21px}
 dialog::backdrop{background:#060f1b59;backdrop-filter:blur(4px)}dialog h2{font-size:18px}
@@ -94,128 +57,13 @@ dialog .row:last-child{justify-content:end;gap:10px}dialog button{height:36px}
 #busy,#toast{max-width:94vw;left:50%;transform:translateX(-50%);bottom:10vh;background:var(--veil);color:var(--ink);padding:13px 20px;border:1px solid var(--edge);border-radius:14px;backdrop-filter:blur(22px);box-shadow:0 4px 18px #0002}
 #busy span{width:16px;height:16px;border:2px solid #39bba650;border-top-color:#78ebcd;border-radius:50%;animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
-#drop{inset:9px;border:2px dashed var(--accent);background:var(--veil);color:var(--accent);font-size:19px;border-radius:14px;backdrop-filter:blur(24px)}
-.immersive #stage,.wall #stage{position:fixed;inset:0;width:100vw;height:100vh;z-index:5;border-radius:0;box-shadow:none;background:#07101a}
-.immersive #view{object-fit:contain}
-.wall #view{object-fit:fill}
-.immersive .overlay{opacity:0;transition:opacity .3s}
-.immersive.moving .overlay{opacity:1}
-.immersive:not(.moving),.immersive:not(.moving) .overlay{cursor:none}
-.wall header,.wall .detail,.wall .shelf,.wall .overlay,.wall #busy,.wall #toast,.wall #aura,.wall .frost{display:none}
-
-/* The art frame and the controls have separate width constraints. */
-:root{--pad:clamp(16px,3.6vw,52px);--strip:clamp(69px,13.7vh,153px);--top:clamp(55px,8.4vh,75px);--nav:clamp(50px,7vh,64px)}
-header{max-width:2100px;margin:0 auto}
-main{flex:1;min-height:0;padding:5px var(--pad) var(--bottom);display:flex;flex-direction:column;justify-content:center;width:min(100%,1300px);margin:auto}
-#work{min-height:0;display:flex;flex-direction:column;flex:1;justify-content:center}
-#frame{flex:1;min-height:0;display:flex;justify-content:center;align-items:center;container-type:size}
-#stage{width:min(100%,calc(100cqh * var(--ratio)));max-height:100%;height:auto;aspect-ratio:var(--ratio)}
-.detail{width:100%;margin:0 auto}
-.detail button,header button,.pages button{flex-shrink:0}
-.detail button:disabled{opacity:.73}
-.shelf{flex:none;min-width:0}
-#choices,#atlasCards{display:grid;grid-template-columns:repeat(var(--cols,5),minmax(0,1fr));grid-auto-rows:var(--strip);gap:clamp(8px,1.2vw,16px)}
-#tabs,#atlasTabs{display:flex;flex:none}
-.card span{overflow:hidden;text-overflow:ellipsis}
-.card.current{outline:2px solid var(--accent);outline-offset:2px}
-.card.current:after{box-shadow:none}
-.card:focus-visible{outline-color:var(--ink)}
-.card b{display:none;position:absolute;right:7px;top:7px;border:1px solid #fff4;background:#0e2933ab;color:#bfffe9;padding:4px;border-radius:7px;backdrop-filter:blur(12px)}
-.card b svg{width:14px;height:14px}
-.card.playing b{display:block}
-.side main{width:min(100%,2120px);flex-direction:row;gap:clamp(22px,2.6vw,48px);padding-top:12px}
-.side .detail{border:none;height:clamp(56px,10vh,88px)}
-.side #work{min-width:0}
-.side .shelf{width:clamp(327px,32vw,660px);display:flex;flex-direction:column;justify-content:center;gap:10px}
-.side .browse{gap:4px;height:42px}
-.side #tabs button{padding:0 8px;font-size:13px}
-.side #tabs button.active{padding:0 7px}
-.side:not(.broad) #tabs button span{display:none}
-.side .pages{gap:6px}
-.side #choices{gap:11px;grid-template-rows:repeat(var(--rows),minmax(0,1fr));height:min(calc(100vh - var(--top) - var(--bottom) - 92px),calc(var(--rows) * clamp(83px,9.35vw,152px)))}
-.side.broad #choices{height:min(calc(100vh - var(--top) - var(--bottom) - 92px),calc(var(--rows) * clamp(90px,6.3vw,128px)))}
-.side .card span{font-size:12px}
-#atlas{width:min(94vw,1210px);max-width:96vw;padding:14px clamp(14px,2.4vw,28px) 26px;overflow:hidden;max-height:93vh}
-#atlas>.row{height:46px;margin-bottom:13px}
-#atlasCards{--cols:5;padding:5px;gap:14px;overflow:auto;max-height:calc(90vh - 106px);grid-auto-rows:min(10vw,calc((88vh - 149px)/3),123px);overscroll-behavior:contain}
-#atlasCards .card{min-height:0}
-#dialog{width:min(426px,93vw);max-height:96vh}
+#drop{inset:9px;border:2px dashed var(--accent);background:var(--veil);color:var(--accent);font-size:19px;border-radius:14px;backdrop-filter:blur(24px)}#dialog{width:min(426px,93vw);max-height:96vh}
 #dialog select{min-width:155px}
 #dialog p{margin:4px 0 12px}
 #dialog .row+.row{margin-top:9px}
 #cropView{display:flex;justify-content:center;margin:0 0 16px}
 #proof{max-width:100%;max-height:clamp(82px,29vh,190px);object-fit:contain;border-radius:9px}
 #busy,#toast{bottom:auto;top:calc(var(--top) + 12px);white-space:normal;font-size:13px;max-width:82vw}
-body:not(.immersive) .overlay .live,body:not(.immersive) .tools{opacity:0;transition:opacity .27s}
-body:not(.immersive) #stage:is(:hover,:focus-within) .tools,.moving:not(.immersive) #stage:hover .live,.paused:not(.immersive) .overlay .live,.paused:not(.immersive) .tools,.showing .overlay .live{opacity:1}
-body:not(.immersive,.moving,.paused) #stage:hover .tools:not(:focus-within){opacity:0}
-#stage:has(button:focus-visible) .tools{opacity:1!important}
-.wall #frame,.immersive #frame{container-type:normal}
-.wall #stage,.immersive #stage{max-height:none;aspect-ratio:auto;width:100vw;height:100vh}
-.wall #work,.wall main{padding:0;margin:0}
-@media(max-width:1000px){
- header{gap:4px}header button{padding:0 10px}
- .detail button{padding:0 14px}
- .side #export span,.side #effect{display:none}
- .side .detail button{font-size:13px;padding:0 10px}
-}
-@media(max-height:700px){
- :root{--top:50px;--info:60px;--nav:47px;--strip:clamp(60px,13vh,86px);--bottom:17px}
- .detail button{height:35px}.tools{padding:20px 10px 6px}.live{top:12px;left:12px}h1{font-size:17px}#meta{margin-top:1px}
-}
-@media(max-width:859px),(max-height:615px){
- header{gap:2px}header button{padding:0 9px}.brand,.detail em,#stop span,#back span{display:none}
- .browse{gap:9px}:is(#tabs,#atlasTabs) button{font-size:12px;padding:0 9px}:is(#tabs,#atlasTabs) button.active{padding:0 8px}
- .detail{gap:8px}.detail button{font-size:13px;padding:0 11px}
- .card span{font-size:12px;padding:19px 7px 6px}#atlasCards{gap:9px}
-}
-@media(max-width:720px),(max-height:544px){
- .browse{gap:5px}.pages{gap:6px}.pages button{height:26px;width:26px}
- .custom #export span,#library span,#tabs button span,#atlasTabs button span{display:none}
- .logo{width:27px;height:27px}.system{padding-left:4px}.system button,#theme,#about{width:29px}
- #pick{padding:0 10px}.detail button{padding:0 9px}.card em{font-size:9px;padding:1px 3px}
- .detail #meta{font-size:11px}.card span{font-size:11px}
-}
-@media(max-width:560px),(max-height:450px){
- :root{--pad:14px;--top:41px;--info:43px;--nav:39px;--strip:clamp(53px,15vh,68px);--bottom:14px}
- main{padding-top:0}
- #meta,#export span,#effect,header strong,#pick span,.brand,.card em{display:none}
- .card span{font-size:11px;padding:17px 5px 5px}
- .detail button{font-size:12px;height:30px;padding:0 9px}.detail{gap:4px}
- #stage{border-radius:12px}.tools{padding:9px 5px 4px}.live{font-size:10px;top:8px;left:8px;padding:4px 8px}
- header{padding-right:6px}.system{gap:0}.system button,#theme,#about{width:26px}header button{padding:0 5px;height:28px;font-size:12px}
- #atlas{padding:4px 9px 11px}#atlas>.row{height:37px;margin:0 0 4px}
- #atlasCards{max-height:calc(93vh - 61px);grid-auto-rows:clamp(46px,16vh,66px)}
- #atlasCards .card span{font-size:10px;padding:15px 2px 4px}
- #atlasCards .card{border-radius:8px}
- #dialog{padding:10px 16px}#dialog p{font-size:12px;margin:3px 0 8px}#dialog h2{font-size:16px}
- #dialog .row+.row{margin-top:5px}#dialog select{height:28px}#dialog progress,#cropView{margin:7px 0}
- #proof{max-height:clamp(45px,calc(95vh - 218px),119px)}
- #dialog button{height:29px}
-}
-/* Limit the distance between the picture and its title even in a tall window. */
-#work{container-type:inline-size}
-#frame{max-height:calc(100cqw / var(--ratio) + 12px)}
-#work{justify-content:center}
-.wall #work,.immersive #work{container-type:normal}
-.side:not(.broad) .pages{gap:5px}
-.side #work{padding-bottom:6px}
-#stage:has(.live) .overlay{transition:opacity .24s}
-#stage .overlay .live,#stage .overlay .tools{transition:opacity .32s}
-body:not(.moving,.paused,.immersive) #stage .overlay .tools:not(:has(:focus-visible)){opacity:0}
-body:not(.immersive) .tools:has(:focus-visible){opacity:1}
-.comparing .overlay .live{opacity:1!important}
-#choices .card em{margin-left:3px}
-#atlasTabs button.active{background-color:var(--muted)}
-@media(max-width:660px){#choices .card em{display:none}}
-@media(max-height:390px){#proof{max-height:calc(95vh - 228px)}}
-@media(min-width:1130px) and (min-height:600px){.side .detail{height:77px}}
-
-.narrowStage:not(.immersive) #stage .tools{gap:1px;padding:14px 3px 4px;justify-content:space-evenly}
-.narrowStage:not(.immersive) #stage .tools button{width:24%;height:24px;min-width:0}
-.narrowStage:not(.immersive) #stage .tools svg{width:15px;height:15px}
-.narrowStage:not(.immersive) #stage .live{font-size:9px;top:5px;left:5px;padding:3px 6px;gap:4px}
-
 /* Invisible hit zones over the painting. The native host has no exposed padding. */
 .grip{position:fixed;z-index:60;app-region:no-drag}
 :is(.maximized,.immersive,.wall) .grip{display:none}
@@ -237,6 +85,7 @@ body:not(.immersive) .tools:has(:focus-visible){opacity:1}
 #targets [aria-pressed=true] .tick{border:5px solid var(--accent)}
 #stopHere{font-size:13px;padding:0 8px}
 #updates{max-height:94vh;width:min(428px,94vw)}
+#aboutTitle{display:flex;gap:8px;align-items:center}#aboutTitle img{height:28px;width:28px}
 #aboutTitle small{font-size:13px;color:var(--secondary);font-weight:400}
 #updates .links{margin:9px 0 15px;padding-bottom:9px;border-bottom:1px solid var(--line);gap:4px}
 .links button{padding:0 4px;color:var(--accent);font-size:13px}
@@ -249,6 +98,119 @@ body:not(.immersive) .tools:has(:focus-visible){opacity:1}
  #targets canvas{max-width:77px;max-height:49px}
  #targets small{font-size:11px;margin-top:1px}
  #screenHint{margin:5px 0 9px}
- #about,#theme,.system button{width:25px}
+ .system button{width:25px}
 }
-@media(max-width:635px){#pick span{display:none}}
+@media(max-width:560px),(max-height:450px){ #dialog{padding:10px 16px}#dialog p{font-size:12px;margin:3px 0 8px}#dialog h2{font-size:16px}
+ #dialog .row+.row{margin-top:5px}#dialog select{height:28px}#dialog progress,#cropView{margin:7px 0}
+ #proof{max-height:clamp(45px,calc(95vh - 218px),119px)}
+ #dialog button{height:29px}
+}
+
+/* A quiet, landscape-first carousel. */
+:root{--gap:clamp(12px,2.1vw,42px);--r:clamp(19px,2.45vw,46px);
+ --dots:clamp(36px,6vh,74px);--dock:clamp(66px,11vh,118px);--button:clamp(37px,4.55vh,46px)}
+.frost{background:linear-gradient(160deg,#f7fcff75,#f4faff20 60%,#f7f9ff61),#eef4ff35;box-shadow:none}
+#aura{transform:scale(1.24);filter:blur(clamp(34px,5vw,110px)) saturate(1.23)}
+.dark .frost{background:linear-gradient(150deg,#0b172583,#121c274a 60%,#0a0e19a6)}
+header,footer,.row,.system,.tools,.launchers,#tabs,#choices,#atlasTabs{display:flex;align-items:center}
+header{flex:0 0 var(--top);padding:0 clamp(14px,2.55vw,56px);app-region:drag;justify-content:space-between}
+header button,#tabs,header select{app-region:no-drag}
+header button,footer button,.tools button{padding:0}
+.launchers{gap:10px}
+.circle{height:var(--button);width:var(--button);border-radius:50%}
+header .circle{height:37px;width:37px}
+.launchers svg,.tools svg{width:19px;height:19px}
+.system{gap:5px;margin-right:-10px}
+.system button{width:34px;height:34px;border-radius:50%}
+#close:hover{background:#d04c59c9;color:white}
+#tabs,#category{position:absolute;left:50%;translate:-50% 0;border-radius:50px;height:39px}
+#tabs{padding:3px;gap:1px}
+#tabs button{border-radius:30px;width:48px;height:100%;color:var(--secondary)}
+#tabs svg{width:19px;height:19px;stroke-width:1.65}
+#tabs button.active,#atlasTabs button.active{color:var(--ink);background:#ffffff70;box-shadow:0 1px 4px #12243b0b}
+.dark :is(#tabs,#atlasTabs) button.active{background:#ffffff29}
+#category{height:37px;padding:0 16px}
+main{min-height:0;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center}
+#frame{width:100%;min-height:0;flex:1;display:grid;place-items:center;grid-template-columns:1fr auto 1fr;
+ column-gap:var(--gap);container-type:size;position:relative;isolation:isolate}
+#stage,.outgoing{width:min(78vw,calc(100cqh * var(--ratio)));aspect-ratio:var(--ratio);max-height:100%;border-radius:var(--r);
+ box-shadow:0 16px 45px -15px #07182b65,0 3px 10px #0f223520,0 0 0 1px #fff4;overflow:hidden;position:relative;isolation:isolate}
+#stage{touch-action:none;color:white;z-index:2;cursor:grab}
+#stage:active{cursor:grabbing}
+.outgoing{position:absolute;z-index:1;pointer-events:none;inset:0;margin:auto}
+#view,.overlay{position:absolute;inset:0;width:100%;height:100%}
+.overlay{border-radius:inherit;box-shadow:inset 0 1px #fff4}
+.tools{position:absolute;bottom:0;width:100%;padding:42px 18px 14px;gap:7px;background:linear-gradient(transparent,#05111c92);opacity:0;transition:opacity .25s}
+.tools button{width:36px;height:36px;border-radius:50%;filter:drop-shadow(0 1px 2px #0005)}
+.tools button:hover{background:#fff3;backdrop-filter:blur(9px)}
+.moving #stage:hover .tools,.paused .tools,#stage .tools:has(:focus-visible){opacity:1}
+.peek{width:100%;min-width:0;height:min(93%,calc(72.54vw / var(--ratio)));overflow:hidden;padding:0;
+ color:white;background:#40546a55;box-shadow:0 9px 28px #0b1c3321;isolation:isolate}
+#prev{border-radius:0 var(--r) var(--r) 0}
+#next{border-radius:var(--r) 0 0 var(--r)}
+.peek img,.peek canvas{position:absolute;width:100%;height:100%;object-fit:cover;inset:0;z-index:-2;filter:saturate(.83)}
+.peek:before{content:'';position:absolute;inset:0;z-index:-1;background:#1824393d;transition:opacity .28s}
+.peek:hover:before{opacity:.18}
+.peek svg{width:32px;height:32px;padding:6px;border-radius:50%;background:#1720313d;backdrop-filter:blur(12px);opacity:0;transition:opacity .2s}
+.peek:is(:hover,:focus-visible) svg{opacity:1}
+#choices{justify-content:center;flex:0 0 var(--dots);max-width:90vw}
+#choices button{padding:0;flex:0 1 clamp(12px,1.01vw,18px);width:clamp(12px,1.01vw,18px);height:28px}
+#choices button>*{display:none}
+#choices button:before{content:'';height:5px;width:5px;border-radius:100%;background:currentColor;opacity:.27;transition:transform .25s,opacity .25s}
+#choices button:hover{background:none}
+#choices button:hover:before{opacity:.6;transform:scale(1.15)}
+#choices button.current:before{opacity:.95;transform:scale(1.33)}
+#choices button.playing:after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:11px;height:11px;border:1px solid var(--accent);border-radius:100%}
+footer{flex:0 0 var(--dock);justify-content:center;gap:clamp(15px,1.55vw,28px);padding-bottom:clamp(10px,2.8vh,35px)}
+footer svg{width:21px;height:21px;stroke-width:1.6}
+#more svg{width:20px;stroke-width:3.1}
+#apply{width:calc(var(--button) * 2.12);height:var(--button);border-radius:100px}
+#apply.used{opacity:.8}
+#apply svg{width:22px;height:22px}
+#extras{position:fixed;inset:auto;box-sizing:border-box;margin:0;border:1px solid var(--edge);border-radius:21px;
+ background:var(--veil);box-shadow:0 14px 55px #06122a3b;backdrop-filter:blur(36px) saturate(145%);padding:6px;color:var(--ink);width:188px;max-height:72vh}
+#extras button{width:100%;justify-content:start;padding:0 13px;gap:12px;height:39px;border-radius:15px}
+#extras button:hover{background:var(--tint)}
+#stop{color:#922517}.dark #stop{color:#ffb3a1}
+#atlas{width:min(94vw,1410px);max-width:96vw;padding:18px clamp(14px,2.4vw,28px) 26px;overflow:hidden;max-height:93vh;border-radius:28px}
+#atlas>.row{margin:0 5px 15px}
+#atlasTabs{padding:4px;gap:4px;border-radius:32px;background:#23364516}
+#atlasTabs button{padding:0 14px;font-size:13px;border-radius:20px}
+#atlasTabs svg{width:19px;height:19px}
+#fold{padding:0;width:36px;border-radius:50%}
+#atlasCards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:5px;gap:14px;overflow:auto;max-height:calc(90vh - 106px);grid-auto-rows:min(10vw,calc((88vh - 149px)/3),146px);overscroll-behavior:contain}
+#atlasCards .card{width:100%;height:100%;border-radius:14px;overflow:hidden;padding:0;display:block;background:#232e3f44;box-shadow:0 3px 8px #0c18212e}
+#atlasCards img{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;transition:transform .38s}
+#atlasCards .card:hover img{transform:scale(1.045)}
+#atlasCards .current{outline:2px solid var(--accent);outline-offset:2px}
+#atlasCards b{display:none;position:absolute;right:7px;top:7px;border:1px solid #fff4;background:#101d2eab;color:#fff;padding:4px;border-radius:7px;backdrop-filter:blur(12px)}
+#atlasCards .playing b{display:block}
+:is(.wall,.immersive) #frame{container-type:normal;isolation:auto}
+:is(.wall,.immersive) #stage{position:fixed;inset:0;width:100vw;height:100vh;max-height:none;aspect-ratio:auto;z-index:5;border-radius:0;box-shadow:none;background:#07101a}
+.immersive #view{object-fit:contain}
+.immersive:not(.moving) #stage{cursor:none}
+.immersive:not(.moving) .tools{opacity:0}
+:is(.wall,.immersive) :is(header,footer,.peek,#choices,#aura,.frost,.outgoing),.wall :is(.overlay,#busy,#toast){display:none}
+@media(max-width:800px),(max-height:590px){
+ :root{--top:58px;--dock:60px;--button:37px;--dots:34px}
+ header{padding:0 15px}.system{gap:1px}.launchers{gap:6px}
+ .system button{height:30px;width:30px}
+ #tabs{height:37px}#tabs button{width:40px}#tabs svg{height:18px;width:18px}
+ header .circle{width:33px;height:33px}
+ #atlasTabs button{padding:0 9px}#atlasCards{gap:9px}
+ footer{padding-bottom:12px}
+ .tools{padding:20px 6px 5px;gap:1px}.tools button{width:30px;height:30px}
+}
+@media(max-width:630px),(max-height:440px){
+ :root{--top:47px;--dock:48px;--button:32px;--dots:28px;--r:14px}
+ .system button{width:26px;height:26px}
+ #tabs{height:33px}#tabs button{width:33px}
+ #category{height:30px}
+ footer{padding-bottom:9px}footer svg,#apply svg{width:20px;height:20px}
+ #atlasTabs button{font-size:0;gap:0;height:28px;width:42px}
+ #atlas{padding:8px 10px 13px}#atlas>.row{margin-bottom:6px}
+ #atlasCards{grid-template-columns:repeat(3,minmax(0,1fr));max-height:calc(93vh - 73px);grid-auto-rows:clamp(46px,calc((92vh - 122px)/5),15vw)}
+ #atlasCards .card{border-radius:9px}
+ #extras button{height:32px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

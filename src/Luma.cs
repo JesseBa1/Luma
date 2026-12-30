@@ -8,7 +8,9 @@ using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: System.Reflection.AssemblyVersion("7.2.0.0")]
+[assembly: System.Reflection.AssemblyTitle("留影")]
+[assembly: System.Reflection.AssemblyProduct("留影")]
+[assembly: System.Reflection.AssemblyVersion("7.3.0.0")]
 
 class Paper : Form {
     protected override bool ShowWithoutActivation { get { return true; } }
@@ -56,9 +58,9 @@ partial class Luma : Form {
         data=Path.Combine(root,"test-profile");
 #else
         bool first;
-        using(var mutex=new System.Threading.Mutex(true,"Local\\Luma.Scenery.785102.v7.2",out first)){
+        using(var mutex=new System.Threading.Mutex(true,"Local\\Luma.Scenery.785102.v7.3",out first)){
             if(!first){
-                var wnd=FindWindow(null,"Luma 流景 · V7.2");
+                var wnd=FindWindow(null,"留影 · V7.3");
                 if(wnd!=IntPtr.Zero){ShowWindow(wnd,9);SetForegroundWindow(wnd);}
                 return;
             }
@@ -74,20 +76,21 @@ partial class Luma : Form {
 #endif
     }
     public Luma(){
-        Text="Luma 流景 · V7.2";BackColor=Color.White;
+        Text="留影 · V7.3";BackColor=Color.White;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.CenterScreen;
         var work=Screen.PrimaryScreen.WorkingArea;
         float scale;
         using(var g=Graphics.FromHwnd(IntPtr.Zero))scale=g.DpiX/96;
         UpdateFrame(scale,work);
-        int height=Math.Min((int)(818*scale),work.Height-(int)(32*scale));
-        int width=Math.Min((int)(988*scale),Math.Min(work.Width-30,Math.Max((int)(720*scale),(int)(height*1.24))));
+        // Leave the taskbar and a small margin visible at any Windows scale.
+        int height=(int)Math.Round(work.Height*.92);
+        int width=Math.Min((int)Math.Round(work.Width*.92),(int)Math.Round(height*2.1));
         Size=new Size(width,height);
         MaximizedBounds=work;
-        tray=new NotifyIcon{Text="Luma 流景 · V7.2",Icon=Icon};
+        tray=new NotifyIcon{Text="留影 · V7.3",Icon=Icon};
         var menu=new ContextMenuStrip();
-        menu.Items.Add("打开流景 V7.2",null,(a,b)=>Reveal());
+        menu.Items.Add("打开留影 V7.3",null,(a,b)=>Reveal());
         string showFlag=Path.Combine(data,"show-desktop-icons");
         hideIcons=new ToolStripMenuItem("应用壁纸时隐藏桌面图标"){
             CheckOnClick=true,Checked=!File.Exists(showFlag),
@@ -101,7 +104,7 @@ partial class Luma : Form {
         };
         menu.Items.Add(hideIcons);
         menu.Items.Add("停止所有动态壁纸",null,(a,b)=>{StopAll();Reveal();});
-        menu.Items.Add("退出流景",null,(a,b)=>{quit=true;Close();});
+        menu.Items.Add("退出留影",null,(a,b)=>{quit=true;Close();});
         tray.ContextMenuStrip=menu;tray.DoubleClick+=(a,b)=>Reveal();
         Shown+=async(a,b)=>{
             int corner=2,noBorder=-2;

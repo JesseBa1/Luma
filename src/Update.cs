@@ -11,7 +11,7 @@ using System.Web.Script.Serialization;
 partial class Luma {
     const string Repo="https://github.com/JesseBa1/Luma";
     const string Latest="https://api.github.com/repos/JesseBa1/Luma/releases/latest";
-    readonly Version currentVersion=new Version(7,2,0);
+    readonly Version currentVersion=new Version(7,3,0);
     static readonly JavaScriptSerializer json=new JavaScriptSerializer();
     static readonly HttpClient client=new HttpClient{Timeout=TimeSpan.FromSeconds(35)};
     CancellationTokenSource updateTask;
@@ -41,7 +41,7 @@ partial class Luma {
     static HttpRequestMessage GetRequest(string url){
         System.Net.ServicePointManager.SecurityProtocol=System.Net.SecurityProtocolType.SystemDefault;
         var request=new HttpRequestMessage(HttpMethod.Get,url);
-        request.Headers.UserAgent.ParseAdd("Luma-Windows/7.2.0");
+        request.Headers.UserAgent.ParseAdd("Luma-Windows/7.3.0");
         return request;
     }
     void Inspect(Release release){
@@ -89,7 +89,7 @@ partial class Luma {
             if(hot){await ApplyHot(temp,target,cancel);return;}
             File.Move(temp,dest);
             savedPackage=dest;
-            Status("安装包已校验。打开文件夹后，从托盘退出流景，再双击安装包更新。","folder","");
+            Status("安装包已校验。打开文件夹后，从托盘退出留影，再双击安装包更新。","folder","");
         }finally{if(File.Exists(temp))File.Delete(temp);}
     }
     async Task SaveVerified(Asset a,Stream source,string path,CancellationToken cancel){

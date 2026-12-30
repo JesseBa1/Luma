@@ -99,7 +99,7 @@ function playerEvent(message){
   }else if(state==='failed'&&playing.get(id)?.ticket===ticket)playing.delete(id);
   else return true;
   if(id===selectedId)chooseDisplay(id);else syncTargets();
-  if(state==='oldVersion')toast('旧版流景仍在运行，请先退出旧版再设置壁纸。预览和导出可继续使用。',6500);
+  if(state==='oldVersion')toast('旧版留影仍在运行，请先退出旧版再设置壁纸。预览和导出可继续使用。',6500);
   if(state==='failed')toast(label+'未能应用，请检查显示器连接后重试');
   if(state==='active')toast('已应用到'+label+'，关闭窗口后可在托盘管理');
   if(state==='stopped')toast(label+'已恢复原壁纸');

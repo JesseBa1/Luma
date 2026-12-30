@@ -1,16 +1,16 @@
-﻿#define AppVersion "7.2.0"
+﻿#define AppVersion "7.3.0"
 [Setup]
 AppId=JesseBa1.Luma
-AppName=Luma 流景
+AppName=留影
 AppVersion={#AppVersion}
 AppPublisher=JesseBa1
 AppPublisherURL=https://github.com/JesseBa1
 AppSupportURL=https://github.com/JesseBa1/Luma
 AppUpdatesURL=https://github.com/JesseBa1/Luma/releases/latest
 VersionInfoVersion={#AppVersion}.0
-VersionInfoDescription=Luma 流景安装程序
+VersionInfoDescription=留影安装程序
 DefaultDirName={localappdata}\Programs\Luma
-DefaultGroupName=Luma 流景
+DefaultGroupName=留影
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -24,7 +24,7 @@ DisableProgramGroupPage=yes
 DisableReadyPage=no
 AllowNoIcons=yes
 CloseApplications=no
-AppMutex=Local\Luma.Scenery.785102.v7.1,Local\Luma.Scenery.785102.v7.2
+AppMutex=Local\Luma.Scenery.785102.v7.1,Local\Luma.Scenery.785102.v7.2,Local\Luma.Scenery.785102.v7.3
 Compression=lzma2/fast
 SolidCompression=yes
 SetupLogging=no
@@ -50,11 +50,14 @@ Source: "..\使用说明.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "ui\*"; DestDir: "{app}\src\ui"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "*.md"; DestDir: "{app}\src"; Flags: ignoreversion
 
+[InstallDelete]
+Type: files; Name: "{userprograms}\Luma 流景.lnk"; Check: not TestInstall
+
 [Icons]
-Name: "{userprograms}\Luma 流景"; Filename: "{app}\Luma.exe"; WorkingDir: "{app}"; Check: not TestInstall
+Name: "{userprograms}\留影"; Filename: "{app}\Luma.exe"; WorkingDir: "{app}"; Check: not TestInstall
 
 [Run]
-Filename: "{app}\Luma.exe"; Description: "打开 Luma 流景"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent; Check: not TestInstall
+Filename: "{app}\Luma.exe"; Description: "打开留影"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent; Check: not TestInstall
 
 [Code]
 function TestInstall(): Boolean;
@@ -71,7 +74,7 @@ InformationTitle=提示
 ConfirmTitle=确认
 ErrorTitle=出错了
 SetupLdrStartupMessage=即将安装 %1，是否继续？
-SetupAppRunningError=%1 正在运行。请从系统托盘退出流景，再点「确定」继续。
+SetupAppRunningError=%1 正在运行。请从系统托盘退出留影，再点「确定」继续。
 UninstallAppRunningError=请从系统托盘退出 %1，再点「确定」继续。
 ExitSetupTitle=退出安装
 ExitSetupMessage=安装尚未完成。确定要退出吗？

@@ -2,7 +2,7 @@
 // Packages contain CSS, source-space regions and five GLSL fragment programs.
 // They never provide executable JavaScript, HTML or application file paths.
 const hotSwap=(()=>{
-  const builtin={version:'7.2.0',regions:motionRegions,
+  const builtin={version:'7.3.0',regions:motionRegions,
     shaders:[fragment,gardenFragment,animalFragment,landscapeFragment,hoursFragment]};
   let current=builtin,pending=null,previous=null;
   const original=document.querySelector('link[rel=stylesheet]');

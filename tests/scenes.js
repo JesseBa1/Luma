@@ -29,7 +29,7 @@
       if(renderer.gl.getError())throw Error('gl');
       host('frame:'+((k+1)*10+i)+':'+c.toDataURL("image/jpeg",.968).split(',')[1]);
      }
-     host('info '+JSON.stringify([k+1,item.name,item.src,$('effect').textContent,loopSeconds(item),item.w,item.h]));
+     host('info '+JSON.stringify([k+1,item.name,item.src,displayMode(item,item.mode),loopSeconds(item),item.w,item.h]));
      $('export').click();if(!$('info').textContent.includes(loopSeconds(item)+' 秒'))throw Error('duration');
      $('quality').value='1080';
      const done=result();
