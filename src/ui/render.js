@@ -228,6 +228,7 @@ void main(){
   vec3 c=mode<0?sampleImage(uv):garden(sourceUV(uv),turn*tau,mode-39);
   color=vec4(c*brightness,1.);
 }`;
+const editionFragment=commonShader+editionShader;
 const landscapeFragment=commonShader+sceneryShader+`
 void main(){
   vec2 uv=gl_FragCoord.xy/outputSize;

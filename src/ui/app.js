@@ -28,7 +28,7 @@ document.querySelectorAll('i[data-icon]').forEach(i=>i.outerHTML=icon(i.dataset.
 const effects='夏夜流萤 细雨落窗 漫天轻雪 极光漫舞 湖心涟漪 暖光散景 胶片漏光 玫瑰轻落 午后窗影 星光微闪 樱吹雪 流星长夜 霓光丝带 绯色余烬 星屑幻想 蒲公英 林间日光 彩虹泡泡 秋风落叶 初雪 柔光掠影 逆光浮尘 水光折射 百叶光影 棱镜光晕 草浪 晚雪 湖光 江面碎金 树影拂过 街角飘雪 雨落浅水 航灯 桥上车流 午后斜阳 暖光起伏 窗边微蓝 浮尘入光 薄帘投影'.split(' ');
 const categories=['风景','人像','动漫角色','宠物','静物'];
 const view=$('view');
-function loopSeconds(scene){return scene?.idyll?36:scene?.pet?24:12}
+function loopSeconds(scene){return scene?.seconds||(scene?.idyll?36:scene?.pet?24:12)}
 let renderer,item,latest,library=petScenes[0],tab=2,time=0,prev=0,dirty=true,paused=false,hidden=false,compare=false,working=false,version=0,toastTimer,exporting=false,cancelled=false;
 function toast(s,delay=3200){clearTimeout(toastTimer);$('toast').textContent=s;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,delay)}
 function fail(err){

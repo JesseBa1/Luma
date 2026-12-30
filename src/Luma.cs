@@ -10,7 +10,7 @@ using Microsoft.Web.WebView2.Core;
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly: System.Reflection.AssemblyTitle("留影")]
 [assembly: System.Reflection.AssemblyProduct("留影")]
-[assembly: System.Reflection.AssemblyVersion("7.3.0.0")]
+[assembly: System.Reflection.AssemblyVersion("7.4.0.0")]
 
 class Paper : Form {
     protected override bool ShowWithoutActivation { get { return true; } }
@@ -58,9 +58,9 @@ partial class Luma : Form {
         data=Path.Combine(root,"test-profile");
 #else
         bool first;
-        using(var mutex=new System.Threading.Mutex(true,"Local\\Luma.Scenery.785102.v7.3",out first)){
+        using(var mutex=new System.Threading.Mutex(true,"Local\\Luma.Scenery.785102.v7.4",out first)){
             if(!first){
-                var wnd=FindWindow(null,"留影 · V7.3");
+                var wnd=FindWindow(null,"留影 · V7.4");
                 if(wnd!=IntPtr.Zero){ShowWindow(wnd,9);SetForegroundWindow(wnd);}
                 return;
             }
@@ -76,7 +76,7 @@ partial class Luma : Form {
 #endif
     }
     public Luma(){
-        Text="留影 · V7.3";BackColor=Color.White;
+        Text="留影 · V7.4";BackColor=Color.White;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.CenterScreen;
         var work=Screen.PrimaryScreen.WorkingArea;
@@ -88,9 +88,9 @@ partial class Luma : Form {
         int width=Math.Min((int)Math.Round(work.Width*.92),(int)Math.Round(height*2.1));
         Size=new Size(width,height);
         MaximizedBounds=work;
-        tray=new NotifyIcon{Text="留影 · V7.3",Icon=Icon};
+        tray=new NotifyIcon{Text="留影 · V7.4",Icon=Icon};
         var menu=new ContextMenuStrip();
-        menu.Items.Add("打开留影 V7.3",null,(a,b)=>Reveal());
+        menu.Items.Add("打开留影 V7.4",null,(a,b)=>Reveal());
         string showFlag=Path.Combine(data,"show-desktop-icons");
         hideIcons=new ToolStripMenuItem("应用壁纸时隐藏桌面图标"){
             CheckOnClick=true,Checked=!File.Exists(showFlag),

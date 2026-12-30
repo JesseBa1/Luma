@@ -27,7 +27,7 @@ const gardenFocus=[[.186,.53],[.186,.51],[.84,.54],[.228,.503],[.218,.52],[.26,.
 const petAnchor=[[.75,.56],[.732,.581],[.695,.553],[.621,.517],[.756,.584],[.769,.577],[.249,.554],[.696,.515],[.704,.55],[.793,.531],[.741,.463],[.581,.539],[.6,.44],[.77,.573],[.222,.59]];
 function cropOrigin(s,ratio){
   if(!s.blob){
-    const f=s.pet?petAnchor[s.pet<=10?s.pet+4:s.pet-11]:s.garden?gardenFocus[s.garden-1]:scenicFocus[s.mode-60];
+    const f=s.focus|| (s.pet?petAnchor[s.pet<=10?s.pet+4:s.pet-11]:s.garden?gardenFocus[s.garden-1]:scenicFocus[s.mode-60]);
     if(!f)return [.5,.5];
     const k=ratio/(s.w&&s.h?s.w/s.h:1672/941);
     return [Math.min(1,k),Math.min(1,1/k)].map((span,i)=>Math.max(span*.5,Math.min(1.-span*.5,f[i])));

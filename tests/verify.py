@@ -2,7 +2,7 @@ from pathlib import Path
 import subprocess, json, numpy as np, cv2, concurrent.futures
 L=Path("test-profile/Luma.log").read_text(encoding="utf-8-sig")
 metadata=[json.loads(x.split("editor info ")[1]) for x in L.splitlines() if 'editor info ' in x]
-assert len(metadata)==46
+assert len(metadata)==116
 def run(data):
  i,name,src,effect,secs,w,h=data
  clip=f'clip{i}.mp4'

@@ -2,14 +2,14 @@
 // Packages contain CSS, source-space regions and five GLSL fragment programs.
 // They never provide executable JavaScript, HTML or application file paths.
 const hotSwap=(()=>{
-  const builtin={version:'7.3.0',regions:motionRegions,
-    shaders:[fragment,gardenFragment,animalFragment,landscapeFragment,hoursFragment]};
+  const builtin={version:'7.4.0',regions:motionRegions,
+    shaders:[fragment,gardenFragment,animalFragment,landscapeFragment,hoursFragment,editionFragment]};
   let current=builtin,pending=null,previous=null;
   const original=document.querySelector('link[rel=stylesheet]');
   const style=document.createElement('style');
   document.head.append(style);
   function source(mode){
-    return current.shaders[mode>=90?4:mode>=60?3:mode>=50?2:mode>=40?1:0];
+    return current.shaders[mode>=100?5:mode>=90?4:mode>=60?3:mode>=50?2:mode>=40?1:0];
   }
   function decodePack(text){
     if(!text)return builtin;
@@ -17,7 +17,7 @@ const hotSwap=(()=>{
     const pack=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
     if(pack.format!==1||pack.base!==builtin.version||!/^\d+\.\d+\.\d+$/.test(pack.version)||
       typeof pack.css!=='string'||!pack.css.trim()||!Array.isArray(pack.shaders)||
-      pack.shaders.length!==5||pack.shaders.some(s=>typeof s!=='string'||!s.startsWith('#version 300 es'))||
+      pack.shaders.length!==builtin.shaders.length||pack.shaders.some(s=>typeof s!=='string'||!s.startsWith('#version 300 es'))||
       !pack.regions||Array.isArray(pack.regions))throw Error('Invalid hot pack');
     const sheet=new CSSStyleSheet();sheet.replaceSync(pack.css);
     if(!sheet.cssRules.length)throw Error('Missing CSS');

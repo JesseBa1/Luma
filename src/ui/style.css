@@ -214,3 +214,16 @@ footer svg{width:21px;height:21px;stroke-width:1.6}
  #extras button{height:32px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* The library can scroll independently of the wallpaper. */
+#atlasCards{scrollbar-width:thin;scrollbar-color:var(--secondary) transparent}
+@media(max-width:760px){
+ #atlasTabs button{font-size:0;gap:0;padding:0;width:43px}
+ #atlasTabs button svg{width:18px}
+}
+@media(max-width:505px){
+ .system{gap:0;margin-right:-6px}
+ #tabs button{width:31px}
+ #tabs button svg{height:17px;width:17px}
+ #atlasTabs button{width:38px}
+}

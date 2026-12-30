@@ -1,11 +1,11 @@
-param([ValidateSet('scenes','interface','displays','water','ground','hot','smoke')][string]$Suite='interface')
+param([ValidateSet('scenes','interface','displays','water','ground','editions','hot','smoke')][string]$Suite='interface')
 $ErrorActionPreference='Stop'
 $project=Split-Path $PSScriptRoot
 $out=Join-Path ([IO.Path]::GetTempPath()) ("Luma-"+$Suite+"-"+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $out | Out-Null
 Write-Output "Test directory $out"
 Copy-Item -LiteralPath "$project\src" -Destination $out -Recurse
-if($Suite -eq 'hot'){& "$project\tools\hot.ps1" -Version 7.3.1 -OutDir $out -Fixture}
+if($Suite -eq 'hot'){& "$project\tools\hot.ps1" -Version 7.4.1 -OutDir $out -Fixture}
 if($Suite -eq 'smoke'){
   & "$out\src\build.ps1"
 }else{

@@ -21,11 +21,11 @@ partial class Luma {
         var bytes=Encoding.UTF8.GetBytes("Luma sample update");
         string digest;
         using(var sha=SHA256.Create())digest="sha256:"+BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
-        const string setup="Luma-Setup-x64-v7.4.0.exe";
-        var a=new Asset{name=setup,size=bytes.Length,digest=digest,browser_download_url=Repo+"/releases/download/v7.4.0/"+setup};
-        var release=new Release{tag_name="v7.4.0",assets=new[]{a}};
-        string hotName=HotName(new Version(7,4,0));
-        var hot=new Asset{name=hotName,size=1024,digest=digest,browser_download_url=Repo+"/releases/download/v7.4.0/"+hotName};
+        const string setup="Luma-Setup-x64-v7.5.0.exe";
+        var a=new Asset{name=setup,size=bytes.Length,digest=digest,browser_download_url=Repo+"/releases/download/v7.5.0/"+setup};
+        var release=new Release{tag_name="v7.5.0",assets=new[]{a}};
+        string hotName=HotName(new Version(7,5,0));
+        var hot=new Asset{name=hotName,size=1024,digest=digest,browser_download_url=Repo+"/releases/download/v7.5.0/"+hotName};
         release.assets=new[]{a,hot};
         Inspect(release);
         if(offered!=hot||!last.Contains("可热更新"))throw new Exception("Hot update was not preferred");

@@ -124,7 +124,7 @@ partial class Luma {
                 var name=command=="invalid"?"invalid":"valid";
                 byte[] bytes=File.ReadAllBytes(Path.Combine(root,name+".lumahot"));
                 if(command=="corrupt")bytes[18]=(byte)(bytes[18]=='A'?'B':'A');
-                var next=new Version(7,3,1);
+                var next=new Version(7,4,1);
                 var fileName=HotName(next);
                 string digest;
                 using(var sha=SHA256.Create())digest="sha256:"+BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-","");

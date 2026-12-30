@@ -11,7 +11,8 @@
    const timer=setTimeout(()=>reject(new Error("download timeout")),90000);
  });
  try{
-   const list=[...collection,sample];
+   const list=[...collection,sample,...editions];
+   if(list.length!==116||new Set(list.map(d=>d.src)).size!==116||new Set(shelves.flat()).size!==116)throw Error('gallery counts');
    for(let k=0;k<list.length;k++){
      
      const data=list[k];
@@ -19,7 +20,7 @@
      if(item.name!==data.name)throw Error('load');
      paused=true;
      if(!same(item,data)||!one('#choices .current')||one('#choices .current').hidden)throw Error('selection '+k);
-     if(tab!==(k===45?1:k<10?0:k<20?1:k<35?2:3))throw Error('category '+k);
+     if(tab!==(k<10?0:k<20?1:k<35?2:k<45?3:k===45?1:k<61?0:k<76?1:k<86?2:k<96?3:4))throw Error('category '+k);
 
      const c=document.createElement('canvas'),ctx=c.getContext('2d');
      for(const [i,[w,h,t]] of [[640,360,0],[640,360,1],[960,540,.215],[270,480,.215],[840,360,.215],[960,600,.215],[960,540,.64],[640,360,1-1/(loopSeconds(item)*30)],[640,360,1/(loopSeconds(item)*30)],[512,288,k===15?.408:k===14?.315:k===9?.46:k===7?.473:k===6?.378:.193]].entries()){
