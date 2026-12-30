@@ -30,7 +30,7 @@ partial class Luma : Form {
     CoreWebView2Environment env;
     WebView2 editor;
     NotifyIcon tray;
-    ToolStripMenuItem hideIcons;
+    readonly Timer iconGuard=new Timer{Interval=800};
     bool quit,full;
 #if !QA
     // A previous Luma can keep playing during preview.
@@ -91,19 +91,8 @@ partial class Luma : Form {
         tray=new NotifyIcon{Text="留影 · V7.5",Icon=Icon};
         var menu=new ContextMenuStrip();
         menu.Items.Add("打开留影 V7.5",null,(a,b)=>Reveal());
-        string showFlag=Path.Combine(data,"show-desktop-icons");
-        hideIcons=new ToolStripMenuItem("应用壁纸时隐藏桌面图标"){
-            CheckOnClick=true,Checked=!File.Exists(showFlag),
-            ToolTipText="所有屏幕共用，停止最后一张动态壁纸后恢复原状"
-        };
-        hideIcons.CheckedChanged+=(sender,args)=>{
-            Desktop.HideIcons(hideIcons.Checked&&live.Count>0);
-            try{
-                if(hideIcons.Checked)File.Delete(showFlag);else File.WriteAllText(showFlag,"1");
-            }catch(Exception ex){Log("Tray preference: "+ex.Message);}
-        };
-        menu.Items.Add(hideIcons);
-        menu.Items.Add("停止所有动态壁纸",null,(a,b)=>{StopAll();Reveal();});
+        iconGuard.Tick+=(a,b)=>{if(!quit&&live.Count>0)Desktop.HideIcons(true);};
+        menu.Items.Add("停止所有壁纸",null,(a,b)=>{StopAll();Reveal();});
         menu.Items.Add("退出留影",null,(a,b)=>{quit=true;Close();});
         tray.ContextMenuStrip=menu;tray.DoubleClick+=(a,b)=>Reveal();
         Shown+=async(a,b)=>{
@@ -135,7 +124,7 @@ partial class Luma : Form {
             if(!quit&&HasPlayers&&b.CloseReason==CloseReason.UserClosing){
                 b.Cancel=true;Hide();return;
             }
-            quit=true;topology.Dispose();StopAll();Desktop.HideIcons(false);tray.Dispose();CancelUpdate();
+            quit=true;topology.Dispose();StopAll();iconGuard.Dispose();Desktop.HideIcons(false);tray.Dispose();CancelUpdate();
         };
     }
     [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr hwnd);

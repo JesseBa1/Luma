@@ -15,6 +15,11 @@ if($Suite -eq 'smoke'){
   }
   & "$project\src\build.ps1" -TestDir $out
   Copy-Item -LiteralPath "$PSScriptRoot\$Suite.js" -Destination "$out\test.js"
+  if($Suite -eq 'displays'){
+    # Simulate an upgrade from a version that let the user keep icons visible.
+    New-Item -ItemType Directory -Path "$out\test-profile" -Force | Out-Null
+    Set-Content -LiteralPath "$out\test-profile\show-desktop-icons" -Value '1'
+  }
 }
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /platform:x64 /codepage:65001 "/out:$out\Sandbox.exe" "$PSScriptRoot\Sandbox.cs"
 if($LASTEXITCODE){throw 'Sandbox build failed'}

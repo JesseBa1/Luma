@@ -6,9 +6,9 @@
  const shot=async name=>{await wait(300);host('shot-'+name);await wait(290)};
  const twin='desk,1,0,0,1440,900,1,0;panel,2,-1280,80,1280,720,0,1';
  let probe,bounds,icons;
- const assertIcons=async (toggle,visible,label)=>{
+ const assertIcons=async (guard,visible,label)=>{
    icons=null;await wait(165);host('qa:icons');await pause(()=>icons,'icon state');
-   test(icons===('icons:'+toggle+':'+visible).toLowerCase(),label+' '+icons);
+   test(icons===('icons:'+guard+':'+visible+':3').toLowerCase(),label+' '+icons);
  };
  chrome.webview.addEventListener('message',e=>{
    if(e.data.startsWith('icons:'))icons=e.data.toLowerCase();
@@ -29,9 +29,9 @@
   test(targetRatio()===1280/720&&!$('applyHere').disabled,'target aspect');
   await apply('panel');let p=await inspect();
   test(p.startsWith('panel,-1280,80,1280,720,')&&p.includes('gallery/15.png')&&!p.includes('desk,'),'left negative coordinate, laptop only');
-  await assertIcons(true,false,'tray defaults to hidden on first player');
-  host('qa:toggleIcons');await assertIcons(false,true,'tray shows immediately');
-  host('qa:toggleIcons');await assertIcons(true,false,'tray hides immediately');
+  await assertIcons(true,false,'forced icon hiding with no tray switch');
+  host('qa:showIcons');await wait(1000);
+  await assertIcons(true,false,'shown icon layer hidden again');
   click('theme');await load(companions[6]);await target('desk');await shot('chooseDark');
   await apply('desk');p=await inspect();
   test(p.includes('desk,0,0,1440,900,')&&p.includes('still/7.png')&&p.includes('gallery/15.png'),'two separate scenes');
@@ -57,7 +57,7 @@
   test($('screens').scrollWidth<=$('screens').clientWidth+1&&$('applyHere').getBoundingClientRect().bottom<innerHeight,'small target picker');
   click('screenClose');host('zoom0');host('viewport:988:818');await wait(330);
   host('qa:stopAll');await pause(()=>playing.size===0,'stop all');
-  await assertIcons(true,true,'restored on last stop');
+  await assertIcons(false,true,'restored on last stop');
   // Select a subset in a three-monitor layout and preserve a third wallpaper.
   const three=twin+';right,3,1440,-200,720,1280,0,0';
   await setup(three,()=>displays.length===3);
@@ -96,10 +96,20 @@
   test(playing.size===2,'two screens one click');
   click('apply');await wait(180);click('allScreens');await shot('twinAll');
   click('stopHere');await pause(()=>playing.size===0,'stop both');
-  await assertIcons(true,true,'restored after stopping batch');
-  host('qa:initiallyHidden');await target('desk');await apply('desk');
+  await assertIcons(false,true,'restored after stopping batch');
+  click('motion');await target('panel');await apply('panel');
+  await assertIcons(true,false,'force hide on laptop with only a static scene');
+  await setup('desk,1,0,0,1440,900,1,0',()=>displays.length===1);
+  await assertIcons(false,true,'restore on last disconnect');
+  await setup(twin,()=>displays.length===2);click('motion');
+  host('qa:initiallyHidden');click('motion');await target('desk');await apply('desk');
+  test(playing.get('desk')?.scene.stillWallpaper,'static only');
+  await assertIcons(true,false,'hidden for static wallpaper alone');
+  host('qa:showIcons');await wait(1000);
+  await assertIcons(true,false,'rehide while preserving initial hidden state');
+
   host('qa:stopAll');await pause(()=>playing.size===0,'stop all again');
-  await assertIcons(true,false,'preserved initially hidden icons');
+  await assertIcons(false,false,'preserved initially hidden icons');click('motion');
   click('about');await shot('settings');click('check');
   await pause(()=>$('check').dataset.action==='check','check release',30000);
   host("check result "+$('updateStatus').textContent);await shot('updated');

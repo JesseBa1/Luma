@@ -24,7 +24,9 @@ static class Desktop {
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd,System.Text.StringBuilder name,int length);
     [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr hwnd,int state);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
-    static IntPtr hiddenByUs=Zero;
+    [DllImport("user32.dll")] static extern bool IsWindow(IntPtr hwnd);
+    static IntPtr trackedIcons=Zero;
+    static bool initiallyVisible,hiddenByUs;
     static IntPtr IconList(){
 #if QA
         return iconLayer==null||iconLayer.IsDisposed?Zero:iconLayer.Handle;
@@ -47,20 +49,30 @@ static class Desktop {
     // Explorer owns one icon list for the entire virtual desktop. Never hide
     // its parent (which hosts the desktop), or alter a user's saved shell flag.
     public static void HideIcons(bool hide){
-        if(!hide&&hiddenByUs==Zero)return;
-        IntPtr list=IconList();
-        if(list!=hiddenByUs)hiddenByUs=Zero;
-        if(list==Zero)return;
-        if(hide){
-            if(hiddenByUs==Zero&&IsWindowVisible(list)&&ShowWindowAsync(list,0))hiddenByUs=list;
-        }else if(hiddenByUs==list){
-            ShowWindowAsync(list,8); // SW_SHOWNA
-            hiddenByUs=Zero;
+        if(!hide){
+            // Only restore the same Explorer list that we actually hid.
+            if(hiddenByUs&&initiallyVisible&&trackedIcons==IconList())
+                ShowWindowAsync(trackedIcons,8); // SW_SHOWNA
+            trackedIcons=Zero;
+            hiddenByUs=initiallyVisible=false;
+            return;
         }
+        // While a wallpaper is active, re-hide a list that Explorer has
+        // shown or recreated. Avoid enumerating windows on every timer tick.
+        if(trackedIcons!=Zero&&IsWindow(trackedIcons)&&!IsWindowVisible(trackedIcons))return;
+        IntPtr list=IconList();
+        if(list==Zero)return;
+        bool visible=IsWindowVisible(list);
+        if(list!=trackedIcons){
+            trackedIcons=list;
+            initiallyVisible=visible;
+            hiddenByUs=false;
+        }
+        if(visible&&ShowWindowAsync(list,0))hiddenByUs=true;
     }
 #if QA
     public static bool IconsVisible {get{return IsWindowVisible(IconList());}}
-    public static void SetTestIconState(bool value){iconLayer.Visible=value;}
+    public static void SetTestIconState(bool value){ShowWindowAsync(iconLayer.Handle,value?8:0);}
 #endif
     public static void Attach(Form child,Rectangle bounds) {
         // Desktop parents cover the virtual desktop. A display to the left

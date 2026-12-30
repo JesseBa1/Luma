@@ -17,7 +17,9 @@ partial class Luma {
     }
     bool Owns(Paper p){return Contains(live,p)||Contains(staging,p);}
     void SyncTray(){
-        Desktop.HideIcons(!quit&&live.Count>0&&hideIcons.Checked);
+        bool applied=!quit&&live.Count>0;
+        iconGuard.Enabled=applied;
+        Desktop.HideIcons(applied);
 #if !QA
         tray.Visible=!quit&&HasPlayers;
         if(!HasPlayers&&playback!=null){playback.Dispose();playback=null;}
@@ -149,8 +151,8 @@ partial class Luma {
             testScreens=list;
             RefreshScreens(true);return true;
         }
-        if(msg=="qa:icons"){Send(editor,"icons:"+hideIcons.Checked+":"+Desktop.IconsVisible);return true;}
-        if(msg=="qa:toggleIcons"){hideIcons.PerformClick();return true;}
+        if(msg=="qa:icons"){Send(editor,"icons:"+iconGuard.Enabled+":"+Desktop.IconsVisible+":"+tray.ContextMenuStrip.Items.Count);return true;}
+        if(msg=="qa:showIcons"){Desktop.SetTestIconState(true);return true;}
         if(msg=="qa:initiallyHidden"){Desktop.SetTestIconState(false);return true;}
         if(msg=="qa:probe"){
             ProbePlayers();return true;
