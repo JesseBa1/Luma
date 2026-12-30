@@ -12,19 +12,15 @@
      if(tab!==(k===45?1:k<10?0:k<20?1:k<35?2:3))throw Error('category '+k);
 
      const w=1672,h=941;
-     const noWater=new Renderer(new OffscreenCanvas(w,h));
-     noWater.load(await decode(await (await fetch(data.src)).blob()));
-     const bind=noWater.bind.bind(noWater);
-     noWater.bind=src=>bind(src.replace('float water=marshWater(v);','float water=0.;'));
      const actual=new Uint8Array(w*h*4),still=new Uint8Array(w*h*4);
-     const read=(r,to,t)=>{
-       r.draw(w,h,settings(67,w/h),t);
+     const read=(r,to,t,mode)=>{
+       r.draw(w,h,settings(mode,w/h),t);
        r.gl.readPixels(0,0,w,h,r.gl.RGBA,r.gl.UNSIGNED_BYTE,to);
      };
      let leaks=0,changed=0;
      for(let step=0;step<15;step++){
-       read(renderer,actual,step/15);read(noWater,still,step/15);
-       for(let y=300;y<h;y++){
+       read(renderer,actual,step/15,67);read(renderer,still,step/15,-1);
+       for(let y=0;y<h;y++){
          const line=y<446?w:y<492?251:y<609?419:y<690?649:y<766?712:y<852?858:y<899?955:1070;
          for(let x=0;x<w;x++){
            let j=((h-y-1)*w+x)*4;

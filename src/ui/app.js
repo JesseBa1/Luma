@@ -234,9 +234,7 @@ async function load(data,recognize=false){
       if(id!==version)return;
     }
     next.w=canvas.width;next.h=canvas.height;
-    const clean=next.clean?await decode(await (await fetch(next.clean)).blob()):null;
-    if(id!==version)return;
-    renderer.load(canvas,clean);renderer.setMask(next.mask);
+    renderer.load(canvas);renderer.setMask(next.mask);
 
     item=next;time=0;
     if(wall){stillMode=!!item.stillWallpaper;paint();host('ready');return}

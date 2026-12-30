@@ -1,75 +1,71 @@
-// Probe the *actual* source-coordinate offset in the GL programs. This
-// distinguishes legitimate changes in light from texture swimming. Rectangle
-// coordinates are marks on the original 836 x 470 reference composition.
+// These exclusion rectangles are independent of the live masks. Test important
+// hard edges against the still frame even if an artist later widens a mask.
+// Coordinates are x0,y0,x1,y1 in the 360 by 203 uncropped composition.
 (async()=>{
-  const cases=[
-    // gallery number, protected rectangles, a region that MUST still move
-    [1, [[0,309,532,470],[532,324,836,470]], [573,236,714,306]],
-    [3, [[0,134,586,192],[140,195,370,240],[364,239,511,470]], [162,273,252,353]],
-    [5, [[0,176,420,230],[90,231,409,268],[285,278,620,470],[630,148,767,198]], [37,291,168,381]],
-    [6, [[202,394,272,418],[306,417,377,437],[763,448,822,470],[522,237,663,299]], [425,325,553,419]],
-    [7, [[3,357,114,442],[275,106,676,237],[245,276,451,438]], [163,20,360,57]],
-    [10,[[128,126,263,210],[71,206,397,225],[392,226,513,367]], [61,304,159,389]],
-    [27,[[468,288,836,470]], [102,318,198,375]],
-    [28,[[0,157,836,201],[327,220,741,227],[369,233,572,268]], [7,278,158,376]],
-    [35,[[365,251,836,470]], [99,312,324,404]],
-    [36,[[68,184,252,267],[0,346,836,470]], [460,265,787,324]],
-    [37,[[0,207,836,470]], [126,51,218,116]],
-    [38,[[0,270,696,322],[82,114,693,234],[104,322,714,470]], [728,148,811,241]],
-    [39,[[0,302,836,470],[739,0,836,470]], [57,15,199,119]],
-    [44,[[0,182,836,470]], [454,5,800,98]],
-    [45,[[0,167,836,470]], [644,6,835,94]],
-    [46,[[335,374,523,397],[412,303,482,317],[332,347,366,351],[487,321,622,394],[554,165,661,288]], [89,274,278,345]]
-  ];
-  const marker='return vec3(step(0.0000001,length(d)),min(length(d)*180.,1.),1.);';
-  const bind=renderer.bind.bind(renderer);
-  renderer.bind=src=>bind(src.replace('vec3 c=id==7?marsh',marker+'vec3 c=id==7?marsh')
-    .replaceAll('vec3 c=plate(p-d);',marker+'vec3 c=plate(p-d);'));
-  const gl=renderer.gl;
-  try{
-    for(const [n,fixed,moving] of cases){
-      await load([...collection,sample][n-1]);
-      paused=true;
-      if(item.mode<40)throw Error('wrong item '+n);
-      let total=0,hits=0,live=0;
-      for(const [w,h] of [[836,470],[840,360],[270,480],[960,600]]){
-        const params=settings(item.mode,w/h),ratio=w/h/renderer.aspect;
-        const [cx,cy]=params.center;
-        const pix=new Uint8Array(w*h*4);
-        const markers=new Uint8Array(w*h);
-        const boxes=w===836?[...fixed,moving]:fixed;
-        // Map painted coordinates through the very same centre and crop.
-        const px=x=>Math.round(((x/836-cx)/Math.min(1,ratio)+.5)*w);
-        const py=y=>Math.round(((y/470-cy)/Math.min(1,1/ratio)+.5)*h);
-        for(const [j,[x0,y0,x1,y1]] of boxes.entries()){
-          const lo=Math.max(0,px(x0)),hi=Math.min(w,px(x1));
-          if(hi<=lo)continue;
-          for(let y=Math.max(0,py(y0));y<Math.min(h,py(y1));y++){
-            const base=(h-1-y)*w;
-            markers.fill(j<fixed.length?1:2,base+lo,base+hi);
-          }
-        }
-        for(let k=0;k<16;k++){
-          renderer.draw(w,h,params,k/16);
-          gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pix);
-          if(gl.getError())throw Error('WebGL '+n);
-          if(pix[2]!==255)throw Error('probe missing '+n);
-          for(let j=0;j<markers.length;j++){
-            if(markers[j]===1){
-              total++;
-              if(pix[j*4]>0){
-                if(!hits)host('offset '+n+' '+w+' '+(j%w)+','+(h-1-Math.floor(j/w)));
-                hits++;
-              }
-            }else if(markers[j]===2&&pix[j*4+1]>3)live++;
-          }
-        }
-        await new Promise(r=>setTimeout(r,15));
-      }
-      host('ground '+JSON.stringify({n,total,hits,live}));
-      if(hits!==0||live<100||!total)throw Error('unstable ground or inactive effect '+n);
-    }
-    host('all verified');
-  }catch(e){host('issue '+e.message+' '+e.stack)}
-  host('finish');
+ const exclusions={
+    1:[[0,138,360,203]], 2:[[0,143,360,203]], 3:[[0,87,360,203],[258,5,360,98]],
+    4:[[0,142,360,203]], 5:[[120,118,360,203]], 6:[[215,55,360,203],[0,168,217,203]],
+    7:[[0,90,360,203]], 8:[[0,0,160,203],[0,0,360,104]],
+    10:[[0,0,231,203],[0,146,360,203]],11:[[0,81,360,203]],12:[[0,103,90,203]],
+    14:[[0,157,360,203]],15:[[212,0,360,203]],16:[[0,122,360,203]],
+    17:[[220,0,360,203],[0,122,360,203]],19:[[0,135,360,203]],20:[[0,0,360,168]],
+    21:[[193,112,360,203]],22:[[215,126,360,203],[0,0,108,203]],
+    23:[[228,0,360,203]],24:[[117,0,360,203]],25:[[205,0,360,203]],
+    26:[[218,0,360,203]],27:[[0,82,360,203]],28:[[0,90,360,203]],
+    29:[[212,0,360,203]],30:[[151,82,360,203]],31:[[191,79,360,203]],
+    32:[[146,98,360,203],[0,124,360,203]],33:[[0,87,360,203]],34:[[232,0,360,203]],
+    35:[[0,95,360,203]],36:[[0,149,360,203]],37:[[0,85,360,203]],
+    38:[[0,111,360,203]],39:[[0,107,360,203]],44:[[0,0,360,172]],
+    45:[[0,126,360,203]],46:[[164,0,360,203],[0,169,360,203]],
+    49:[[0,99,360,203]],51:[[0,0,154,203],[227,0,360,203]],
+    56:[[203,0,360,203]],60:[[0,149,360,203]],61:[[0,0,136,203]],
+    62:[[157,61,360,203]],65:[[224,0,360,203]],70:[[125,0,360,203]],
+    72:[[0,106,360,203]],75:[[0,0,360,114]],77:[[143,96,360,203]],
+    78:[[195,95,360,203]],79:[[0,85,360,203]],80:[[125,86,360,203]],
+    81:[[0,102,360,203]],82:[[0,0,226,203]],83:[[125,0,360,203]],
+    84:[[0,29,202,203]],85:[[0,55,360,203]],86:[[0,65,213,203]],
+    88:[[0,145,360,203]],95:[[0,48,360,203]],97:[[0,157,360,203]],
+    99:[[0,0,146,203],[0,119,360,203]],106:[[89,0,360,203]],
+    107:[[255,0,360,203]],108:[[0,79,360,203]],109:[[0,0,360,105]],
+    113:[[206,0,360,203]],114:[[0,115,360,203]],116:[[0,109,360,203]]
+ };
+ const w=1080,h=609,gl=renderer.gl;
+ function frame(mode,phase){
+   renderer.draw(w,h,settings(mode,w/h),phase);
+   const f=new Uint32Array(w*h);
+   gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(f.buffer));
+   if(gl.getError())throw Error('GL read');
+   return f;
+ }
+ try{
+   // Exactly one fixed image fetch, and no other lookup of the photo.
+   for(const source of [fragment,animalFragment,gardenFragment,hoursFragment,landscapeFragment,editionFragment]){
+     if(!source.startsWith(fixedSource)||source.slice(fixedSource.length).match(/\bphoto\b|backdrop/)||
+        (source.match(/sampleImage\(/g)||[]).length!==(source.match(/sampleImage\(vec2 uv\)|sampleImage\(uv\)/g)||[]).length)
+       throw Error('alternate source lookup');
+     if(source!==fragment&&!source.includes('vec3 base=sampleImage(uv);'))throw Error('missing fixed base');
+   }
+   const list=[...collection,sample,...editions];
+   let tested=0;
+   for(const [id,areas] of Object.entries(exclusions)){
+     await load(list[id-1]);paused=true;
+     if(!same(item,list[id-1]))throw Error('load '+id);
+     const still=frame(-1,0);
+     for(const t of [.06,.29,.46,.59,.76,.87]){
+       const f=frame(item.mode,t);
+       for(const [left,top,right,bottom] of areas){
+         for(let y=3*top;y<3*bottom;y++){
+           for(let x=3*left;x<3*right;x++){
+             const i=(h-1-y)*w+x;
+             if(f[i]!==still[i])throw Error('protected '+id+' at '+x+','+y);
+             tested++;
+           }
+         }
+       }
+     }
+   }
+   host('ground '+JSON.stringify({scenes:Object.keys(exclusions).length,tested}));
+   host('all verified');
+ }catch(e){host('issue '+e.message+' '+e.stack)}
+ host('finish');
 })();

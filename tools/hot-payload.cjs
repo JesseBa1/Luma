@@ -6,5 +6,5 @@ const ctx=vm.createContext(Object.create(null));
 for(const f of ["regions.js","breeze.js","still.js","hours.js","scenery.js","editions.js","render.js"])
   vm.runInContext(read(f),ctx,{filename:f,timeout:5000});
 const data=vm.runInContext("({shaders:[fragment,gardenFragment,animalFragment,landscapeFragment,hoursFragment,editionFragment],regions:motionRegions})",ctx);
-const pack={format:1,base:"7.5.0",version,css:read("style.css"),...data};
+const pack={format:1,base:"7.5.1",version,css:read("style.css"),...data};
 fs.writeFileSync(out,JSON.stringify(pack),{flag:"wx"});

@@ -1,60 +1,70 @@
-// Inspect the actual shader after crop, independent of color motion. No
-// coordinate changes anywhere in 夜绪, even in the water or sky.
+// Read back actual display pixels. Check the whole library against an
+// independent CPU mapping of the traced masks, including non-centred crops.
 (async()=>{
- const gl=renderer.gl,bind=renderer.bind.bind(renderer);
- const moving=new Set([49,51,57,59,61,62,68,69,71,74,76,77,78,79,80,81,82,83,84,85,86,87,89,92,93,94,96]);
- const marker='if(id<97&&dot(d,d)>0.)';
- const probe='color=vec4(step(.00000001,length(d)),step(.00000001,surface),1.,1.);return;';
- const dims=[[384,216],[400,175],[152,270],[384,240]];
- let audit=false;
- renderer.bind=src=>bind(audit?src.replace(marker,probe+marker):src);
- function pixels(w,h,t){
-   renderer.draw(w,h,settings(item.mode,w/h),t);
-   const p=new Uint8Array(w*h*4);
-   gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,p);
+ const gl=renderer.gl;
+ const list=[...collection,sample,...editions];
+ function read(w,h,cfg,t){
+   renderer.draw(w,h,cfg,t);
+   const pixels=new Uint8Array(w*h*4);
+   gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
    if(gl.getError())throw Error('GL read');
-   return p;
+   return pixels;
+ }
+ function permitted(shape){
+   const canvas=regionMap(shape),w=canvas.width,h=canvas.height;
+   const mask=canvas.getContext('2d').getImageData(0,0,w,h).data;
+   const on=(x,y)=>mask[4*(x+w*y)+1]||mask[4*(x+w*y)+2];
+   return (u,v)=>{
+     // A bilinear mask sample can only come from these four texels.
+     const a=Math.max(0,u*w-.5),b=Math.max(0,v*h-.5);
+     const x=Math.floor(a),y=Math.floor(b),x1=Math.min(x+1,w-1),y1=Math.min(y+1,h-1);
+     return on(x,y)||on(x1,y)||on(x,y1)||on(x1,y1);
+   };
  }
  try{
+   if(list.length!==116||shelves.map(g=>g.length).join()!=='25,26,25,20,20')throw Error('library');
+   if(sceneCues.size!==list.length||new Set(list.map(s=>s.mode)).size!==list.length)throw Error('mode coverage');
    const seen=new Set();
-   if(editions.length!==70||shelves.map(g=>g.length).join()!=='25,26,25,20,20')throw Error('library');
-   for(const s of editions){
-     const id=s.mode-100;await load(s);paused=true;
-     if(!same(item,s)||seen.has(s.src)||!one('#choices .current'))throw Error('item '+id);
+   let protectedPixels=0,frames=0,peak=0;
+   for(const [k,s] of list.entries()){
+     await load(s);paused=true;
+     if(!same(item,s)||seen.has(s.src)||!one('#choices .current'))throw Error('item '+s.name);
      seen.add(s.src);
-     let changed=0,maxDelta=0,shifted=0,tested=0;
-     for(const [w,h] of dims){
-       audit=true;
-       const offset=pixels(w,h,.179),cfg=settings(item.mode,w/h);
-       if(offset[2]!==255)throw Error('probe '+id);
-       for(let j=0;j<w*h;j++){
-         if(!offset[j*4])continue;
-         shifted++;
-         if(!moving.has(id)||offset[j*4+1]!==0)throw Error('unexpected displacement '+id);
-         const uv=(Math.floor(j/w)+.5)/h;
-         const y=cfg.center[1]+(.5-uv)*Math.min(1,renderer.aspect*h/w);
-         if(id===93&&cfg.center[0]+((j%w+.5)/w-.5)*Math.min(1,w/h/renderer.aspect)<.38)throw Error("window frame");
-         if(y>.9||id<77&&id!==57&&y>.51)throw Error('lower scenery '+id+' '+y);
+     const inside=permitted(hotSwap.regions()[item.mode]);
+     const {level}=sceneCues.get(item.mode);
+     let active=0,outside=0;
+     for(const [w,h] of [[384,216],[168,298],[448,192],[336,210]]){
+       const cfg=settings(item.mode,w/h);
+       const [cx,cy]=cfg.center,r=w/h/renderer.aspect;
+       const still=read(w,h,{...cfg,mode:-1},0);
+       const allowed=new Uint8Array(w*h);
+       for(let j=0;j<allowed.length;j++){
+         const u=cx+((j%w+.5)/w-.5)*Math.min(r,1);
+         const v=cy+(.5-(Math.floor(j/w)+.5)/h)*Math.min(1/r,1);
+         if(inside(u,v))allowed[j]=1;
+         else outside++;
        }
-       tested+=w*h;
-       if(w!==384||h!==216)continue;
-       audit=false;
-       const first=pixels(w,h,0);
-       for(let k=1;k<12;k++){
-         const next=pixels(w,h,k/12);
-         for(let j=0;j<first.length;j+=4){
-           const d=Math.abs(first[j]-next[j]);
-           if(d>1)changed++;
-           maxDelta=Math.max(d,maxDelta);
+       for(const turn of [0,.086,.219,.347,.53,.677,.794,.931]){
+         const frame=read(w,h,cfg,turn);
+         frames++;
+         for(let j=0;j<allowed.length;j++){
+           const i=j*4;
+           const diff=Math.max(Math.abs(still[i]-frame[i]),Math.abs(still[i+1]-frame[i+1]),Math.abs(still[i+2]-frame[i+2]));
+           if(!allowed[j]){
+             if(diff)throw Error('leak '+s.name+' '+w+' '+j+' '+diff);
+             protectedPixels++;
+           }else{
+             if(diff>level)throw Error('excess light '+s.name+' '+diff);
+             if(w===384)active=Math.max(active,diff);
+             peak=Math.max(peak,diff);
+           }
          }
        }
      }
-     audit=false;
-     if(!changed||maxDelta<3||id>=97&&maxDelta>82||moving.has(id)&&!shifted)
-       throw Error('motion check '+JSON.stringify({id,changed,maxDelta,shifted}));
-     host('verified '+JSON.stringify({id,changed,maxDelta,shifted,tested}));
-     await new Promise(r=>setTimeout(r,15));
+     if(!outside||active<1)throw Error('inactive '+s.name);
+     host('verified '+JSON.stringify({id:k+1,active,outside}));
    }
+   host('coverage '+JSON.stringify({frames,protectedPixels,peak}));
    host('all verified');
  }catch(e){host('issue '+e.message+' '+e.stack)}
  host('finish');

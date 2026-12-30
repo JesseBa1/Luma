@@ -1,5 +1,5 @@
 // Single-pass GPU renderer. Time is in turns. All animated terms repeat after one turn.
-const commonShader = `#version 300 es
+const fixedSource = `#version 300 es
 precision highp float;
 uniform sampler2D photo, matte, regions;
 uniform int masked, coast, fjord;
@@ -29,6 +29,8 @@ vec3 sampleImage(vec2 uv){
   return textureLod(photo,sourceUV(uv),imageLevel()).rgb;
 }
 
+`;
+const commonShader=fixedSource+`
 float flecks(vec2 p,float n,float loops,float size,float seed,bool snow){
   float a=turn*tau;
   p=p*n+seed;
@@ -190,52 +192,153 @@ vec3 style(vec2 uv,vec2 p,float t,vec3 src){
     vec3 d=axis-.7-.54*sin(t)+vec3(-.081,0.,.081);
     fx=.25*exp(-abs(d)*14.)*protect+vec3(.08,.02,.13)*back*light;
   }
-  return src+strength*fx;
+  return src+clamp(strength*fx*.48,vec3(-.075),vec3(.10));
 }
-// Gallery-specific lighting in source-image coordinates, also on ultrawide screens.
-float sunpatch(vec2 q,float t){
-  float u=dot(q,vec2(6.8,2.3))+.42*sin(q.y*9.+.8*sin(t))-t;
-  return smoothstep(-.59,.63,sin(u)+.23*cos(2.*u+t)+.13*sin(q.y*17.+t));
-}
-float windWater(vec2 q,float t){
-  // Three intersecting wave trains with different wavelengths and phase velocities.
-  float depth=1./max(.22,q.y-.30);
-  float wave1=sin(depth*58.+q.x*17.+3.*t+1.5*sin(37.*q.x-t));
-  float wave2=sin(depth*102.-q.x*35.-4.*t+sin(q.x*51.+t*2.));
-  float wave3=sin(depth*38.+q.x*12.-2.*t+2.*sin(q.x*24.+t));
-  return (wave1+.58*wave2+.62*wave3)/2.2;
-}
-${gardenShader}
 `;
-const animalFragment=commonShader+airShader+stillShader+`
+
+// All six programs share the same source lookup. The artwork is immutable:
+// no moving UV, second photograph, cloned subject or time-dependent mip level.
+// Only incident light or weather can change, strictly inside the scene mask.
+const cueNames=['sun','moon','haze','leaves','lamp','fire','stars','depth',
+  'aurora','water','ring','cascade','rain','pane','snow'];
+const symbols=cueNames.map((k,i)=>'#define '+k.toUpperCase()+' '+i).join('\n');
+const illumination=fixedSource+symbols+`
+float ellipse(vec2 p,vec4 box){
+  vec2 q=(p-box.xy)/box.zw;
+  return 1.-smoothstep(.06,1.,dot(q,q));
+}
+float shower(vec2 p,float cycles,float density,float seed,float slope){
+  // Stagger adjacent columns. A drop fades out on both ends of its own cell.
+  vec2 q=vec2((p.x+slope*p.y)*density,p.y*7.-turn*cycles);
+  q.y+=hash(vec2(floor(q.x),seed))*17.;
+  vec2 id=floor(q);
+  float h=hash(vec2(id.x,mod(id.y,cycles))+seed);
+  vec2 local=fract(q)-vec2(.16+.68*h,.5);
+  float tail=smoothstep(-.37,.12,local.y)*(1.-smoothstep(.12,.18,local.y));
+  return (1.-smoothstep(.0,.126,abs(local.x)))*tail*h*h;
+}
+float flurry(vec2 p,float n,float seed,float t){
+  vec2 q=p*n;
+  q.y-=turn*n;
+  vec2 id=floor(q);
+  float h=hash(vec2(id.x,mod(id.y,n))+seed);
+  vec2 f=fract(q)-vec2(.28+.44*h+.15*sin(t*2.+h*76.),.5);
+  f.y-=.21*cos(h*35.);
+  return (1.-smoothstep(.006,.047,length(f)))*smoothstep(.41,.98,h);
+}
+vec3 illuminationAt(int kind, vec2 p, vec2 local, vec3 c, float t){
+  float l=dot(c,vec3(.2126,.7152,.0722));
+  vec2 q=p*vec2(aspect,1.);
+  vec3 cool=vec3(.76,.91,1.);
+  vec3 warm=vec3(1.,.86,.63);
+  float phase=float(mode)*2.317;
+  float sky=.65*sin(t+phase)+.24*sin(2.*t-.72*phase)+.11*cos(3.*t+phase);
+  float lit=smoothstep(.18,.79,l);
+  if(kind==WATER){
+    // Specular streaks break up in place. Never read from across a shoreline.
+    float v=q.y*434.+1.5*sin(81.*q.x+32.*q.y)+1.2*sin(39.*q.x+q.y*23.)+.6*sin(61.*q.x-2.*t);
+    float a=sin(v+3.*t)+.52*sin(v*1.83-4.*t+q.x*13.)+.38*cos(v*.63-2.*t);
+    float sparkle=smoothstep(.48,1.88,a);
+    return mix(cool,c,.35)*(.34+.66*lit)*(sparkle-.32+.21*sin(v*.47+t));
+  }
+  if(kind==RING){
+    float life=fract(turn*3.+.41);
+    float d=length(local)-life*.95;
+    float wave=exp(-d*d*164.)*cos(d*57.);
+    return cool*wave*smoothstep(0.,.15,life)*(1.-smoothstep(.44,.99,life));
+  }
+  if(kind==CASCADE){
+    float stream=q.y*191.-t*8.+3.4*sin(q.x*334.+q.y*34.)+sin(412.*q.x);
+    return cool*lit*(.65*sin(stream)+.35*cos(1.5*stream+q.x*72.));
+  }
+  if(kind==RAIN||kind==PANE){
+    float slope=kind==PANE?.016:.115;
+    float cycles=kind==PANE?48.:112.;
+    float drops=.76*shower(q,cycles,99.,7.,slope)+.44*shower(q,cycles*.75,153.,13.,slope*.91);
+    return cool*drops*(1.-.43*l);
+  }
+  if(kind==SNOW){
+    return cool*(flurry(q,12.,9.,t)+.58*flurry(q,19.,17.,t))*(1.-.42*l);
+  }
+  if(kind==STARS){
+    // Light already painted into the night sky, never a new layer of dots.
+    return cool*smoothstep(.17,.35,l)*sin(t*3.+31.*hash(floor(q*280.)));
+  }
+  if(kind==AURORA){
+    float veil=smoothstep(.018,.16,c.g-c.r)*smoothstep(.13,.41,c.g);
+    return vec3(.21,1.,.65)*veil*(.69*sin(t+q.x*4.)+.31*cos(2.*t-q.x*7.));
+  }
+  if(kind==DEPTH){
+    float ray=(q.x+q.y*.44)*51.+sin(q.x*23.);
+    return cool*(.28+.72*lit)*(.52*sin(ray+t)+.31*cos(ray*1.7-2.*t)+.17*sky);
+  }
+  if(kind==LEAVES){
+    // Light catches the original highlights. The phase varies by painted patch,
+    // but patch boundaries and the shape of each leaf stay fixed.
+    float variation=sin(q.x*42.+sin(q.y*56.))+cos(q.y*64.+q.x*17.);
+    float light=.55*sin(t+variation+phase)+.28*sin(2.*t-variation)+.17*sky;
+    return warm*light*lit;
+  }
+  if(kind==LAMP||kind==FIRE){
+    float flicker=.53*sin(t*6.+phase)+.3*sin(t*11.)+.17*sin(t*17.+q.x*53.);
+    float glow=kind==FIRE?flicker:.83*sky+.17*flicker;
+    return warm*glow*smoothstep(.095,.65,c.r)*smoothstep(-.035,.16,c.r-c.b);
+  }
+  if(kind==MOON)return cool*(.23+.77*lit)*sky;
+  if(kind==HAZE)return vec3(.91,.95,1.)*sky*lit;
+  return warm*sky*(.14+.86*lit);
+}
+`;
+
+// Keep the existing program boundaries so the same code and masks also work
+// in the signed 7.5.0 hot pack. Unknown modes are always static.
+function lightEnvelope(points){
+  if(points.length===4)return 'ellipse(pos,vec4('+points.join(',')+'))';
+  // Fade well before the traced limit. A hard rectangular shimmer in open
+  // water is just as distracting as a spill onto the shore.
+  const x=points.filter((_,i)=>i%2===0),y=points.filter((_,i)=>i%2===1);
+  const w=Math.max(...x)-Math.min(...x),h=Math.max(...y)-Math.min(...y);
+  const box=[Math.min(...x)+w/2,Math.min(...y)+h/2,w*.52,h*.52];
+  return 'ellipse(pos,vec4('+box.join(',')+'))';
+}
+
+function sceneProgram(first,last){
+  let selection='';
+  for(let i=first;i<=last;i++){
+    const {effect,level,shapes}=sceneCues.get(i);
+    if(!cueNames.includes(effect))throw Error('Unknown effect '+effect);
+    const falloff=shapes.map(lightEnvelope).join('+');
+    const local=effect==='ring'?'(pos-vec2('+shapes[0].slice(0,2)+'))/vec2('+shapes[0].slice(2)+')':'vec2(0.)';
+    // Leave one code value for framebuffer rounding and dithering.
+    selection+='  if(mode=='+i+'){kind='+effect.toUpperCase()+'; gain='+(level-1)+'.*('+falloff+'); local='+local+';}\n';
+  }
+  return illumination+`
 void main(){
   vec2 uv=gl_FragCoord.xy/outputSize;
   uv.y=1.-uv.y;
-  vec3 c=mode<0?sampleImage(uv):stillLife(sourceUV(uv),turn*tau,mode-49);
-  color=vec4(c*brightness,1.);
+  vec3 base=sampleImage(uv);
+  color=vec4(base*brightness,1.);
+  if(mode<0)return;
+  vec2 p=sourceUV(uv);
+  vec3 mask=textureLod(regions,p,0.).rgb;
+  float coverage=max(mask.g,mask.b);
+  if(coverage<=0.)return;
+  vec2 pos=p*vec2(360.,203.);
+  int kind=-1;
+  float gain=0.;
+  vec2 local=vec2(0.);
+`+selection+`
+  if(gain<=0.)return;
+  vec3 light=clamp(illuminationAt(kind,p,local,base,turn*tau),-1.,1.);
+  color=vec4((base+light*(gain/255.)*coverage)*brightness,1.);
 }`;
-const hoursFragment=commonShader+airShader+hoursShader+`
-void main(){
-  vec2 uv=gl_FragCoord.xy/outputSize;
-  uv.y=1.-uv.y;
-  vec3 c=mode<0?sampleImage(uv):passage(sourceUV(uv),turn*tau,mode-90);
-  color=vec4(c*brightness,1.);
-}`;
-const gardenFragment=commonShader+`
-void main(){
-  vec2 uv=gl_FragCoord.xy/outputSize;
-  uv.y=1.-uv.y;
-  vec3 c=mode<0?sampleImage(uv):garden(sourceUV(uv),turn*tau,mode-39);
-  color=vec4(c*brightness,1.);
-}`;
-const editionFragment=commonShader+editionShader;
-const landscapeFragment=commonShader+sceneryShader+`
-void main(){
-  vec2 uv=gl_FragCoord.xy/outputSize;
-  uv.y=1.-uv.y;
-  vec3 c=mode<0?sampleImage(uv):originalScene(uv,turn*tau,mode-60);
-  color=vec4(c*brightness,1.);
-}`;
+}
+const gardenFragment=sceneProgram(40,49);
+const animalFragment=sceneProgram(50,59);
+const landscapeFragment=sceneProgram(60,80);
+const hoursFragment=sceneProgram(90,94);
+const editionFragment=sceneProgram(147,216);
+
 const fragment=commonShader+`
 void main(){
   vec2 uv=gl_FragCoord.xy/outputSize;
@@ -243,7 +346,7 @@ void main(){
   float ar=outputSize.x/outputSize.y;
   vec2 p=uv*vec2(ar,1.);
   float t=turn*tau;
-  float s=strength;
+  float s=strength*.54;
   vec3 c;
   if(mode==0){
     float m=flecks(p,12.,-1.,.055,2.,false)*.72+flecks(p,7.,-1.,.064,11.,false)+flecks(p,4.,-1.,.064,6.,false)*.68;
@@ -266,7 +369,7 @@ void main(){
     float mask=masked==1?subject(uv):0.;
     float power=min(1.,s*1.72)*(1.-.93*mask);
     vec3 damp=mix(original,vec3(.043,.072,.105)+original*vec3(.776,.834,.88),power*.76);
-    c=wetGlass(pane,damp,power,12.,0.);
+    c=damp+power*vec3(.08,.094,.11)*streak(pane*vec2(aspect,1.),68.,110.,11.);
   }else if(mode==2){
     float f=flecks(p,20.,1.,.067,5.,true)*.64+flecks(p,11.,2.,.061,13.,true)+flecks(p,6.,3.,.066,1.,true)*.67;
     c=sampleImage(uv);
@@ -296,13 +399,12 @@ void main(){
     // Imports have no traced shoreline. Reflections can change brightness
     // but must not displace the landscape, its edges or the subject.
     vec3 base=sampleImage(uv);
-    vec3 fine=abs(sampleImage(uv+vec2(0.,.004))-base)+abs(sampleImage(uv+vec2(.003,0.))-base);
+    vec3 fine=fwidth(base);
     float calm=1.-smoothstep(.09,.32,length(fine));
     float openArea=masked==1?1.-subject(uv):1.;
     float sheen=smoothstep(.44,.62,uv.y)*calm*openArea;
     c=base+vec3(.54,.87,1.)*s*sheen*(w.z*.135+.018);
   }else if(mode>=5){
-    if(fit==0&&mode<34)uv=(uv-.5)*(1.-.009*s*(1.-cos(t)))+.5;
     c=style(uv,p,t,sampleImage(uv));
   }else c=sampleImage(uv);
   color=vec4(c*brightness,1.);
@@ -318,13 +420,6 @@ class Renderer{
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-    this.backdrop=gl.createTexture();
-    gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,this.backdrop);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-    gl.activeTexture(gl.TEXTURE0);
     this.regionTex=gl.createTexture();
     this.regionMode=null;
     this.bindRegions(-1);
@@ -367,7 +462,6 @@ class Renderer{
       }
       gl.useProgram(program);
       this.u=Object.fromEntries(['outputSize','aspect','turn','strength','brightness','mode','fit','masked','matte','coast','fjord','center'].map(k=>[k,gl.getUniformLocation(program,k)]));
-      gl.uniform1i(gl.getUniformLocation(program,'backdrop'),2);
       gl.uniform1i(this.u.matte,1);
       gl.uniform1i(gl.getUniformLocation(program,'regions'),3);
       this.program=program;
@@ -405,15 +499,8 @@ class Renderer{
     this.masked=mask?1:0;
     gl.activeTexture(gl.TEXTURE0);
   }
-  load(img,clean=null){
+  load(img){
     const gl=this.gl;
-    if(clean){
-      gl.activeTexture(gl.TEXTURE2);
-      gl.bindTexture(gl.TEXTURE_2D,this.backdrop);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,clean);
-      gl.generateMipmap(gl.TEXTURE_2D);
-      gl.activeTexture(gl.TEXTURE0);
-    }
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
     gl.generateMipmap(gl.TEXTURE_2D);
     if(gl.getError()!==gl.NO_ERROR) throw Error('图片加载失败，请试试尺寸较小的图片。');
