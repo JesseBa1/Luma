@@ -2,16 +2,22 @@
 
 一款在 Windows 上运行的动态壁纸应用。选一幅画，预览光影的变化，再决定是否放到桌面。也可以拖入自己的静态图片，在本机识别题材，生成五种可选动效。
 
-### 下载 v7.5.1 · Windows 11 x64
+### 下载 v7.5.2 · Windows 11 x64
 
 | 直接下载 | 大小 | 使用方式 |
 | --- | --- | --- |
-| [免安装压缩包（ZIP）](https://github.com/JesseBa1/Luma/releases/download/v7.5.1/Luma-Portable-x64-v7.5.1.zip) | 约 252 MiB | 完整解压后，双击文件夹里的 `Luma.exe` |
-| [安装程序（EXE）](https://github.com/JesseBa1/Luma/releases/download/v7.5.1/Luma-Setup-x64-v7.5.1.exe) | 约 251 MiB | 双击安装，之后从开始菜单打开留影 |
+| [免安装压缩包（ZIP）](https://github.com/JesseBa1/Luma/releases/download/v7.5.2/Luma-Portable-x64-v7.5.2.zip) | 约 252 MiB | 完整解压后，双击文件夹里的 `Luma.exe` |
+| [安装程序（EXE）](https://github.com/JesseBa1/Luma/releases/download/v7.5.2/Luma-Setup-x64-v7.5.2.exe) | 约 251 MiB | 双击安装，之后从开始菜单打开留影 |
 
 [最新发布页](https://github.com/JesseBa1/Luma/releases/latest)　·　[使用说明](使用说明.md)　·　[雨景与新底图](src/七版动效.md)
 
 ![留影 · 雨停之前](docs/station.png)
+
+## V7.5.2
+
+- 修复窄屏、超宽屏裁掉整片动效，以及部分画面刚打开时看起来不动的问题。每个画幅只启用一种局部变化，原图取景和物体轮廓保持固定。
+- 7.5.0 和 7.5.1 可从「…」→「关于与更新」→「检查更新」→「立即热更新」获取动效修复。新版完整包还让多屏选择页按各自画幅预览。
+- [逐张查看排查结果](docs/动效检查-7.5.2.md)
 
 ## V7.5.1
 
@@ -57,7 +63,7 @@
 
 ## 运行与构建
 
-使用 Windows 11 x64，安装 .NET Framework 4.8、Edge WebView2 Runtime，并启用 WebGL 2。在 [Releases](https://github.com/JesseBa1/Luma/releases/latest) 直接下载并运行 Luma-Setup-x64-v7.5.1.exe，然后从开始菜单打开留影。初次预览不会更改桌面。用旧版播放壁纸时，先退出旧版再应用新版。
+使用 Windows 11 x64，安装 .NET Framework 4.8、Edge WebView2 Runtime，并启用 WebGL 2。在 [Releases](https://github.com/JesseBa1/Luma/releases/latest) 直接下载并运行 Luma-Setup-x64-v7.5.2.exe，然后从开始菜单打开留影。初次预览不会更改桌面。用旧版播放壁纸时，先退出旧版再应用新版。
 
 从源码构建时，在仓库根目录运行下方命令。首次构建会把指定版本的 WebView2 SDK 下载至系统临时目录并核验文件摘要。已带齐本地识别模型、向量与插画，日常运行无需联网。
 
@@ -72,7 +78,7 @@
 
 ## 测试
 
-在独立 Windows 桌面上创建临时副本，输出位置会打印到控制台。smoke 只检查正式版窗口是否可打开和正常关闭。其他界面与场景测试使用专门编译的测试程序，在隔离容器模拟桌面挂载，不连接日常 Explorer 图标层。displays 在隔离桌面模拟内外屏、负坐标、旋转、拔插、静态与动态混用、批量应用和停止，同时尝试连接公开的更新接口。water 对比《苇岸归雁》开启和关闭水面图层的帧，检查岸线和苇叶是否受水波影响。ground 在道路、宠物和建筑等位置逐像素核对静态原画。hot 套件使用 PowerShell 7 和 Node.js，检测多屏热切换、错误包拒绝与回退。editions 在四种画幅下检查全部 116 张壁纸，要求动效范围外的每个像素都与静态帧一致，并检查局部亮度变化上限。场景测试会逐张比较 116 张壁纸的静态帧、动态帧与循环首尾，需要 Python、NumPy 和 OpenCV。界面回归覆盖横竖屏、窗口缩放、主按钮取色和轮播切换。
+在独立 Windows 桌面上创建临时副本，输出位置会打印到控制台。smoke 只检查正式版窗口是否可打开和正常关闭。其他界面与场景测试使用专门编译的测试程序，在隔离容器模拟桌面挂载，不连接日常 Explorer 图标层。displays 在隔离桌面模拟内外屏、负坐标、旋转、拔插、静态与动态混用、批量应用和停止，同时尝试连接公开的更新接口。water 对比《苇岸归雁》开启和关闭水面图层的帧，检查岸线和苇叶是否受水波影响。ground 在道路、宠物和建筑等位置逐像素核对静态原画。hot 套件使用 PowerShell 7 和 Node.js，检测多屏热切换、错误包拒绝与回退。editions 在九种画幅下检查全部 116 张壁纸，要求当前动效范围外的每个像素都与静态帧一致，并检查局部亮度上限、前 3 秒和完整循环的变化范围。场景测试会逐张比较 116 张壁纸的静态帧、动态帧与循环首尾，需要 Python、NumPy 和 OpenCV。界面回归覆盖横竖屏、窗口缩放、主按钮取色和轮播切换。
 
 ```powershell
 .\tests\run.ps1 -Suite smoke

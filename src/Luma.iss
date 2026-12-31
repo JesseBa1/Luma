@@ -1,4 +1,4 @@
-﻿#define AppVersion "7.5.1"
+﻿#define AppVersion "7.5.2"
 [Setup]
 AppId=JesseBa1.Luma
 AppName=留影

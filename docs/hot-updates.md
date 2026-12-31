@@ -19,10 +19,10 @@
 .\tests\run.ps1 -Suite ground
 .\tests\run.ps1 -Suite editions
 .\tests\run.ps1 -Suite scenes
-.\tools\hot.ps1 -Version 7.5.2
+.\tools\hot.ps1 -Version 7.5.3
 ```
 
-最后一行仅演示版本号。输出文件为 `dist\Luma-Hot-7.5.1-v7.5.2.lumahot`。若发布该版本，标签为 `v7.5.2`，配套安装包为 `Luma-Setup-x64-v7.5.2.exe`。
+最后一行仅演示版本号。输出文件为 `dist\Luma-Hot-7.5.2-v7.5.3.lumahot`。若发布该版本，标签为 `v7.5.3`，配套安装包为 `Luma-Setup-x64-v7.5.3.exe`。
 
 ## 签名和恢复
 

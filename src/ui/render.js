@@ -205,7 +205,13 @@ const symbols=cueNames.map((k,i)=>'#define '+k.toUpperCase()+' '+i).join('\n');
 const illumination=fixedSource+symbols+`
 float ellipse(vec2 p,vec4 box){
   vec2 q=(p-box.xy)/box.zw;
-  return 1.-smoothstep(.06,1.,dot(q,q));
+  // Large masks can fill portrait crops. Keep the light local to the
+  // painted detail, tightening the falloff rather than dimming every pixel.
+  vec2 span=sourceUV(vec2(1.))-sourceUV(vec2(0.));
+  float limit=clamp(box.z*box.w/(2650.*span.x*span.y),1.,2.6);
+  vec2 margin=(span*.5-abs(center-box.xy/vec2(360.,203.)))*vec2(360.,203.)/box.zw;
+  limit=mix(1.,limit,smoothstep(.0,.4,min(margin.x,margin.y)));
+  return 1.-smoothstep(.045,1.,dot(q,q)*limit);
 }
 float shower(vec2 p,float cycles,float density,float seed,float slope){
   // Stagger adjacent columns. A drop fades out on both ends of its own cell.
@@ -231,15 +237,20 @@ vec3 illuminationAt(int kind, vec2 p, vec2 local, vec3 c, float t){
   vec2 q=p*vec2(aspect,1.);
   vec3 cool=vec3(.76,.91,1.);
   vec3 warm=vec3(1.,.86,.63);
-  float phase=float(mode)*2.317;
-  float sky=.65*sin(t+phase)+.24*sin(2.*t-.72*phase)+.11*cos(3.*t+phase);
-  float lit=smoothstep(.18,.79,l);
+  // A long gallery loop need not spend its opening seconds at a turning
+  // point. Related harmonics repeat every turn, with staggered local phases.
+  float phase=.47*sin(float(mode)*2.317);
+  float rate=(mode>=197||mode>=177&&mode<=186||mode>=50&&mode<=59)?2.:1.;
+  if(mode>=90&&mode<=94)rate=3.;
+  float beat=rate*t;
+  float sky=.62*sin(beat+phase)+.25*sin((rate+1.)*t-phase)+.13*sin(beat*3.+phase);
+  float lit=smoothstep(.11,.69,l);
   if(kind==WATER){
     // Specular streaks break up in place. Never read from across a shoreline.
     float v=q.y*434.+1.5*sin(81.*q.x+32.*q.y)+1.2*sin(39.*q.x+q.y*23.)+.6*sin(61.*q.x-2.*t);
     float a=sin(v+3.*t)+.52*sin(v*1.83-4.*t+q.x*13.)+.38*cos(v*.63-2.*t);
     float sparkle=smoothstep(.48,1.88,a);
-    return mix(cool,c,.35)*(.34+.66*lit)*(sparkle-.32+.21*sin(v*.47+t));
+    return mix(cool,c,.35)*(.53+.47*lit)*(sparkle-.32+.21*sin(v*.47+t));
   }
   if(kind==RING){
     float life=fract(turn*3.+.41);
@@ -262,7 +273,8 @@ vec3 illuminationAt(int kind, vec2 p, vec2 local, vec3 c, float t){
   }
   if(kind==STARS){
     // Light already painted into the night sky, never a new layer of dots.
-    return cool*smoothstep(.17,.35,l)*sin(t*3.+31.*hash(floor(q*280.)));
+    if(mode==158&&p.x>.73)return cool*(.5+.5*lit)*sky;
+    return cool*smoothstep(.135,.276,l)*sin(t*3.+31.*hash(floor(q*280.)));
   }
   if(kind==AURORA){
     float veil=smoothstep(.018,.16,c.g-c.r)*smoothstep(.13,.41,c.g);
@@ -270,47 +282,62 @@ vec3 illuminationAt(int kind, vec2 p, vec2 local, vec3 c, float t){
   }
   if(kind==DEPTH){
     float ray=(q.x+q.y*.44)*51.+sin(q.x*23.);
-    return cool*(.28+.72*lit)*(.52*sin(ray+t)+.31*cos(ray*1.7-2.*t)+.17*sky);
+    return cool*(.41+.59*lit)*(.52*sin(ray+beat)+.31*cos(ray*1.7-2.*beat)+.17*sky);
   }
   if(kind==LEAVES){
     // Light catches the original highlights. The phase varies by painted patch,
     // but patch boundaries and the shape of each leaf stay fixed.
     float variation=sin(q.x*42.+sin(q.y*56.))+cos(q.y*64.+q.x*17.);
-    float light=.55*sin(t+variation+phase)+.28*sin(2.*t-variation)+.17*sky;
-    return warm*light*lit;
+    float light=.47*sin(beat+.74*variation+phase)+.3*sin(2.*beat-variation)+.23*sky;
+    return warm*light*(.14+.86*lit);
   }
   if(kind==LAMP||kind==FIRE){
     float flicker=.53*sin(t*6.+phase)+.3*sin(t*11.)+.17*sin(t*17.+q.x*53.);
     float glow=kind==FIRE?flicker:.83*sky+.17*flicker;
-    return warm*glow*smoothstep(.095,.65,c.r)*smoothstep(-.035,.16,c.r-c.b);
+    if(mode==92&&p.y>.572)return warm*(.43*sin(q.y*410.+q.x*19.+t*6.)+.31*sky);
+    return warm*glow*smoothstep(.08,.58,c.r)*smoothstep(-.045,.14,c.r-c.b);
   }
-  if(kind==MOON)return cool*(.23+.77*lit)*sky;
-  if(kind==HAZE)return vec3(.91,.95,1.)*sky*lit;
-  return warm*sky*(.14+.86*lit);
+  if(kind==MOON)return cool*(.51+.45*lit)*sky;
+  if(kind==HAZE)return vec3(.91,.95,1.)*sky*(.31+.69*lit);
+  return warm*sky*(.44+.54*lit);
 }
 `;
 
-// Keep the existing program boundaries so the same code and masks also work
-// in the signed 7.5.0 hot pack. Unknown modes are always static.
-function lightEnvelope(points){
-  if(points.length===4)return 'ellipse(pos,vec4('+points.join(',')+'))';
-  // Fade well before the traced limit. A hard rectangular shimmer in open
-  // water is just as distracting as a spill onto the shore.
+// Compare the uncropped cue's centre with the *actual* visible rectangle.
+// Switch once, at a fixed edge distance. Playback time never affects framing.
+function cueBox(points){
+  if(points.length===4)return points;
   const x=points.filter((_,i)=>i%2===0),y=points.filter((_,i)=>i%2===1);
   const w=Math.max(...x)-Math.min(...x),h=Math.max(...y)-Math.min(...y);
-  const box=[Math.min(...x)+w/2,Math.min(...y)+h/2,w*.52,h*.52];
-  return 'ellipse(pos,vec4('+box.join(',')+'))';
+  return [Math.min(...x)+w/2,Math.min(...y)+h/2,w*.52,h*.52];
 }
-
+function lightEnvelope(points){
+  return 'ellipse(pos,vec4('+cueBox(points).join(',')+'))';
+}
+function sourceForCue(effect,level,shapes,channel){
+  if(!cueNames.includes(effect))throw Error('Unknown effect '+effect);
+  const local=effect==='ring'?'(pos-vec2('+shapes[0].slice(0,2)+'))/vec2('+shapes[0].slice(2)+')':'vec2(0.)';
+  // Reserve one code value for framebuffer rounding.
+  return 'kind='+effect.toUpperCase()+'; coverage='+channel+'; gain='+(level-1)+'.*min(1.,'+
+    shapes.map(lightEnvelope).join('+')+'); local='+local+';';
+}
 function sceneProgram(first,last){
   let selection='';
   for(let i=first;i<=last;i++){
-    const {effect,level,shapes}=sceneCues.get(i);
-    if(!cueNames.includes(effect))throw Error('Unknown effect '+effect);
-    const falloff=shapes.map(lightEnvelope).join('+');
-    const local=effect==='ring'?'(pos-vec2('+shapes[0].slice(0,2)+'))/vec2('+shapes[0].slice(2)+')':'vec2(0.)';
-    // Leave one code value for framebuffer rounding and dithering.
-    selection+='  if(mode=='+i+'){kind='+effect.toUpperCase()+'; gain='+(level-1)+'.*('+falloff+'); local='+local+';}\n';
+    const {effect,level,shapes,alternates=[]}=sceneCues.get(i);
+    selection+='  if(mode=='+i+'){\n';
+    const box=cueBox(shapes[0]);
+    for(const a of alternates){
+      const conditions=[...a.axis].map(axis=>{
+        const k=axis==='x'?0:1;
+        const dist=Math.min(20,Math.max(6,box[k+2]*.42));
+        const near=((box[k]-dist)/(k?203:360)).toFixed(6);
+        const far=((box[k]+dist)/(k?203:360)).toFixed(6);
+        return '(lo.'+axis+'>'+near+'||hi.'+axis+'<'+far+')';
+      });
+      selection+='    if('+conditions.join('||')+'){'+sourceForCue(a.effect,a.level,[a.shape],'mask.r')+'}else ';
+    }
+    selection+='{'+sourceForCue(effect,level,shapes,'max(mask.g,mask.b)')+'}\n  }\n';
   }
   return illumination+`
 void main(){
@@ -321,14 +348,15 @@ void main(){
   if(mode<0)return;
   vec2 p=sourceUV(uv);
   vec3 mask=textureLod(regions,p,0.).rgb;
-  float coverage=max(mask.g,mask.b);
-  if(coverage<=0.)return;
+  if(max(mask.r,max(mask.g,mask.b))<=0.)return;
+  vec2 lo=sourceUV(vec2(0.)),hi=sourceUV(vec2(1.));
+  float coverage=0.;
   vec2 pos=p*vec2(360.,203.);
   int kind=-1;
   float gain=0.;
   vec2 local=vec2(0.);
 `+selection+`
-  if(gain<=0.)return;
+  if(coverage<=0.||gain<=0.)return;
   vec3 light=clamp(illuminationAt(kind,p,local,base,turn*tau),-1.,1.);
   color=vec4((base+light*(gain/255.)*coverage)*brightness,1.);
 }`;
@@ -506,13 +534,15 @@ class Renderer{
     if(gl.getError()!==gl.NO_ERROR) throw Error('图片加载失败，请试试尺寸较小的图片。');
     this.aspect=img.width/img.height;
   }
-  draw(w,h,c,time){
+  draw(w,h,c,time,bufferWidth=w,bufferHeight=h){
     const source=hotSwap.source(c.mode);
     if(c.mode>=0)this.bindRegions(c.mode);
     this.bind(c.mode<0&&this.activeSource?this.activeSource:source);
     const {canvas,gl,u}=this;
     gl.uniform1i(u.masked,this.masked);gl.uniform1f(u.aspect,this.aspect);
-    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
+    if(canvas.width!==bufferWidth)canvas.width=bufferWidth;
+    if(canvas.height!==bufferHeight)canvas.height=bufferHeight;
+    gl.viewport(0,0,w,h);
     gl.uniform2f(u.outputSize,w,h);gl.uniform2fv(u.center,c.center||[.5,.5]);
     gl.uniform1i(u.fjord,c.fjord?1:0);gl.uniform1i(u.coast,c.coast?1:0); gl.uniform1i(u.mode,c.mode); gl.uniform1i(u.fit,c.fit);
     gl.uniform1f(u.strength,c.strength/60); gl.uniform1f(u.brightness,c.brightness/100);

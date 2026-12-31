@@ -23,6 +23,26 @@
   await pause(()=>displays.length,'real display');
   host('native '+displays.map(x=>[x.number,x.w,x.h,x.primary,x.internal]));
   host('qa:bounds');await pause(()=>bounds,'bounds');test(bounds==='True','full bleed');
+  // One screen loses the water in the 16:9 thumbnail crop. Both previews
+  // must still match the actual, independently rendered display surfaces.
+  await setup('wide,1,0,0,2560,1440,1,0;portrait,2,2560,0,1080,1920,0,1',()=>displays.some(d=>d.id==='portrait'));
+  await load(collection[9]);paused=true;click('apply');await wait(200);
+  const targets=[...$('targets').querySelectorAll('canvas')];
+  test(targets.length===2,'two preview crops');
+  for(const phase of [0,.21]){
+    time=phase;paintTargets();
+    for(const c of targets){
+      const thumb=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+      const ref=document.createElement('canvas');
+      ref.width=c.width;ref.height=c.height;
+      renderer.draw(c.width,c.height,settings(item.mode,c.ratio),time);
+      const ctx=ref.getContext('2d',{alpha:false});
+      ctx.drawImage(view,0,0);
+      const expected=ctx.getImageData(0,0,c.width,c.height).data;
+      test(!thumb.some((v,i)=>Math.abs(v-expected[i])>1),'preview matches output '+c.ratio+' '+phase);
+    }
+  }
+  closeTargets();paused=false;
   await load(collection[15]);click('theme');await shot('lightEdge');
   await setup(twin,()=>displays.length===2);
   await target('panel');await shot('chooseLight');

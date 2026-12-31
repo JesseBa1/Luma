@@ -5,7 +5,7 @@ $out=Join-Path ([IO.Path]::GetTempPath()) ("Luma-"+$Suite+"-"+[Guid]::NewGuid().
 New-Item -ItemType Directory -Path $out | Out-Null
 Write-Output "Test directory $out"
 Copy-Item -LiteralPath "$project\src" -Destination $out -Recurse
-if($Suite -eq 'hot'){& "$project\tools\hot.ps1" -Version 7.5.2 -OutDir $out -Fixture}
+if($Suite -eq 'hot'){& "$project\tools\hot.ps1" -Version 7.5.3 -OutDir $out -Fixture}
 if($Suite -eq 'smoke'){
   & "$out\src\build.ps1"
 }else{

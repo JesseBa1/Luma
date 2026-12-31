@@ -1,8 +1,10 @@
-// Read back actual display pixels. Check the whole library against an
-// independent CPU mapping of the traced masks, including non-centred crops.
+// Read the real WebGL frames, with the same centre and time as each display.
+// Do not accept a single changed pixel, or a change that happens only at the
+// end of a long cycle. Check every crop against the active mask, not their union.
 (async()=>{
  const gl=renderer.gl;
  const list=[...collection,sample,...editions];
+ const sizes=[[384,216],[384,240],[320,240],[320,320],[216,384],[189,441],[448,192],[512,144],[240,320]];
  function read(w,h,cfg,t){
    renderer.draw(w,h,cfg,t);
    const pixels=new Uint8Array(w*h*4);
@@ -13,13 +15,24 @@
  function permitted(shape){
    const canvas=regionMap(shape),w=canvas.width,h=canvas.height;
    const mask=canvas.getContext('2d').getImageData(0,0,w,h).data;
-   const on=(x,y)=>mask[4*(x+w*y)+1]||mask[4*(x+w*y)+2];
-   return (u,v)=>{
-     // A bilinear mask sample can only come from these four texels.
+   function on(x,y,alt){
+     const i=4*(x+w*y);
+     return alt?mask[i]:mask[i+1]||mask[i+2];
+   }
+   return (u,v,alt)=>{
      const a=Math.max(0,u*w-.5),b=Math.max(0,v*h-.5);
      const x=Math.floor(a),y=Math.floor(b),x1=Math.min(x+1,w-1),y1=Math.min(y+1,h-1);
-     return on(x,y)||on(x1,y)||on(x,y1)||on(x1,y1);
+     return on(x,y,alt)||on(x1,y,alt)||on(x,y1,alt)||on(x1,y1,alt);
    };
+ }
+ function alternate(cue,center,span){
+   const box=cueBox(cue.shapes[0]);
+   return cue.alternates?.find(a=>[...a.axis].some(axis=>{
+     const i=axis==='x'?0:1;
+     const unit=i?203:360;
+     const margin=span[i]*unit/2-Math.abs(center[i]*unit-box[i]);
+     return margin<Math.min(20,Math.max(6,box[i+2]*.42));
+   }));
  }
  try{
    if(list.length!==116||shelves.map(g=>g.length).join()!=='25,26,25,20,20')throw Error('library');
@@ -30,39 +43,53 @@
      await load(s);paused=true;
      if(!same(item,s)||seen.has(s.src)||!one('#choices .current'))throw Error('item '+s.name);
      seen.add(s.src);
-     const inside=permitted(hotSwap.regions()[item.mode]);
-     const {level}=sceneCues.get(item.mode);
-     let active=0,outside=0;
-     for(const [w,h] of [[384,216],[168,298],[448,192],[336,210]]){
-       const cfg=settings(item.mode,w/h);
-       const [cx,cy]=cfg.center,r=w/h/renderer.aspect;
+     const inside=permitted(hotSwap.regions()[item.mode]),cue=sceneCues.get(item.mode);
+     for(const [w,h] of sizes){
+       const cfg=settings(item.mode,w/h),r=w/h/renderer.aspect;
+       const span=[Math.min(r,1),Math.min(1/r,1)];
+       const alt=alternate(cue,cfg.center,span),level=(alt||cue).level;
        const still=read(w,h,{...cfg,mode:-1},0);
        const allowed=new Uint8Array(w*h);
+       const which=s.name+' '+w+'x'+h;
        for(let j=0;j<allowed.length;j++){
-         const u=cx+((j%w+.5)/w-.5)*Math.min(r,1);
-         const v=cy+(.5-(Math.floor(j/w)+.5)/h)*Math.min(1/r,1);
-         if(inside(u,v))allowed[j]=1;
-         else outside++;
+         const u=cfg.center[0]+((j%w+.5)/w-.5)*span[0];
+         const v=cfg.center[1]+(.5-(Math.floor(j/w)+.5)/h)*span[1];
+         if(alt){
+           const [cx,cy,dx,dy]=alt.shape;
+           if(((u*360-cx)/dx)**2+((v*203-cy)/dy)**2>1)continue;
+         }
+         if(inside(u,v,alt))allowed[j]=1;
        }
-       for(const turn of [0,.086,.219,.347,.53,.677,.794,.931]){
-         const frame=read(w,h,cfg,turn);
+       const lo=new Uint8Array(still.length).fill(255),hi=new Uint8Array(still.length);
+       const times=[0,.61,1.28,1.95,2.43,3].map(t=>t/loopSeconds(item));
+       for(let k=1;k<15;k++)times.push(k/15);
+       for(const [step,t] of times.entries()){
+         const frame=read(w,h,cfg,t);
          frames++;
+         let visible=0;
          for(let j=0;j<allowed.length;j++){
            const i=j*4;
            const diff=Math.max(Math.abs(still[i]-frame[i]),Math.abs(still[i+1]-frame[i+1]),Math.abs(still[i+2]-frame[i+2]));
            if(!allowed[j]){
-             if(diff)throw Error('leak '+s.name+' '+w+' '+j+' '+diff);
+             if(diff)throw Error('leak '+which+' '+j+' '+diff);
              protectedPixels++;
-           }else{
-             if(diff>level)throw Error('excess light '+s.name+' '+diff);
-             if(w===384)active=Math.max(active,diff);
-             peak=Math.max(peak,diff);
+             continue;
            }
+           if(diff>level)throw Error('excess light '+which+' '+diff);
+           peak=Math.max(peak,diff);
+           let range=0;
+           for(let p=i;p<i+3;p++){
+             lo[p]=Math.min(lo[p],frame[p]);hi[p]=Math.max(hi[p],frame[p]);
+             range=Math.max(range,hi[p]-lo[p]);
+           }
+           if(range>=(step===5?4:6))visible++;
          }
+         // Triage thresholds for the test sizes, not perceptual guarantees.
+         if(step===5&&visible<25)throw Error('slow start '+which+' '+visible);
+         if(step===times.length-1&&visible<50)throw Error('vanishing motion '+which+' '+visible);
        }
      }
-     if(!outside||active<1)throw Error('inactive '+s.name);
-     host('verified '+JSON.stringify({id:k+1,active,outside}));
+     host('verified '+(k+1)+' '+s.name);
    }
    host('coverage '+JSON.stringify({frames,protectedPixels,peak}));
    host('all verified');

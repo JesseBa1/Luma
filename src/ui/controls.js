@@ -69,16 +69,15 @@ function syncTargets(){
     b.setAttribute('aria-label',b.title);
   }
 }
-// Render the artwork once per frame. Each selected or candidate display gets
-// its own crop of that same instant, including portrait and ultra-wide panels.
+// Render each display at the same point in time, with its own source crop.
+// Reuse a single backing buffer to avoid reallocating it for every thumbnail.
 function paintTargets(){
-  const ratio=renderer.aspect,k=Math.min(1,1500/Math.max(item.w,item.h));
-  const w=Math.max(1,Math.round(item.w*k)),h=Math.max(1,Math.round(item.h*k));
-  renderer.draw(w,h,settings(previewMode(),ratio),time);
-  for(const c of $('targets').querySelectorAll('canvas')){
-    const r=c.ratio,[x,y]=cropOrigin(item,r);
-    const sw=w*Math.min(1,r/ratio),sh=h*Math.min(1,ratio/r);
-    c.getContext('2d',{alpha:false}).drawImage(view,x*w-sw/2,y*h-sh/2,sw,sh,0,0,c.width,c.height);
+  const targets=[...$('targets').querySelectorAll('canvas')];
+  const width=Math.max(...targets.map(c=>c.width)),height=Math.max(...targets.map(c=>c.height));
+  for(const c of targets){
+    const {width:w,height:h}=c;
+    renderer.draw(w,h,settings(previewMode(),c.ratio),time,width,height);
+    c.getContext('2d',{alpha:false}).drawImage(view,0,height-h,w,h,0,0,w,h);
   }
 }
 function showTargets(){

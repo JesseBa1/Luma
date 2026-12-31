@@ -18,8 +18,8 @@ async function identifyFace(canvas,hint=null){
 function currentPortrait(s){return s.anime?s.drawing?.face:s.face}
 function currentImage(s){return s.anime?s.drawing.blob:s.enhanced||s.blob}
 function displayMode(s,mode){return s.action||effects[mode]}
-// Each focus is in artwork coordinates. Clamp the view to the edges,
-// including the full rotating sweep of both windmills at ultrawide aspect ratios.
+// Keep the subject framed identically in still and live modes. The shader
+// chooses a local effect inside this crop without moving the camera.
 const scenicFocus=[
  [.727,.495],[.303,.435],[.33,.442],[.715,.458],[.74,.49],[.68,.49],[.568,.445],[.368,.43],[.566,.52],[.282,.331],
  [.515,.481],[.65,.52],[.371,.549],[.708,.459],[.803,.323],[.457,.598],[.855,.52],[.672,.498],[.762,.535],[.686,.395],[.779,.537]];

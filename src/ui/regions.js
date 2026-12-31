@@ -29,6 +29,19 @@ function defineScenes(first,rows){
   });
 }
 
+// Red is reserved for artist-selected alternatives on cropped displays.
+// They are source-space ellipses, never a screen-space or full-frame effect.
+// Keep the legacy key "leaves" so installed clients can read signed updates.
+function croppedCue(mode,axis,effect,level,shape){
+  const cue=sceneCues.get(mode);
+  if(!cue||!['x','y','xy'].includes(axis)||shape.length!==4)
+    throw Error('Invalid crop cue '+mode);
+  if(!cue.alternates)cue.alternates=[];
+  cue.alternates.push({axis,effect,level,shape});
+  const regions=motionRegions[mode];
+  regions.leaves=[regions.leaves,boundary(shape)].filter(Boolean).join(' ');
+}
+
 // Rasterise only on a scene change, never during a frame. The canvas holds
 // geometric weights alone. The source photo and its mip chain stay untouched.
 function regionMap(regions){
