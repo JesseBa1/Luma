@@ -221,7 +221,7 @@ float shower(vec2 p,float cycles,float density,float seed,float slope){
   float h=hash(vec2(id.x,mod(id.y,cycles))+seed);
   vec2 local=fract(q)-vec2(.16+.68*h,.5);
   float tail=smoothstep(-.37,.12,local.y)*(1.-smoothstep(.12,.18,local.y));
-  return (1.-smoothstep(.0,.126,abs(local.x)))*tail*h*h;
+  return (1.-smoothstep(.012,.157,abs(local.x)))*tail*h*h;
 }
 float flurry(vec2 p,float n,float seed,float t){
   vec2 q=p*n;
@@ -230,33 +230,41 @@ float flurry(vec2 p,float n,float seed,float t){
   float h=hash(vec2(id.x,mod(id.y,n))+seed);
   vec2 f=fract(q)-vec2(.28+.44*h+.15*sin(t*2.+h*76.),.5);
   f.y-=.21*cos(h*35.);
-  return (1.-smoothstep(.006,.047,length(f)))*smoothstep(.41,.98,h);
+  return (1.-smoothstep(.009,.055,length(f)))*smoothstep(.41,.98,h);
 }
 vec3 illuminationAt(int kind, vec2 p, vec2 local, vec3 c, float t){
   float l=dot(c,vec3(.2126,.7152,.0722));
   vec2 q=p*vec2(aspect,1.);
   vec3 cool=vec3(.76,.91,1.);
   vec3 warm=vec3(1.,.86,.63);
-  // A long gallery loop need not spend its opening seconds at a turning
-  // point. Related harmonics repeat every turn, with staggered local phases.
-  float phase=.47*sin(float(mode)*2.317);
-  float rate=(mode>=197||mode>=177&&mode<=186||mode>=50&&mode<=59)?2.:1.;
-  if(mode>=90&&mode<=94)rate=3.;
-  float beat=rate*t;
-  float sky=.62*sin(beat+phase)+.25*sin((rate+1.)*t-phase)+.13*sin(beat*3.+phase);
+  // Account for the 12, 16, 24 and 36 second paintings. Integer harmonics
+  // preserve the full loop. Never change the source sampling coordinates.
+  float phase=.71*sin(float(mode)*2.317);
+  float cycles=mode>=90&&mode<=94?6.:
+    (mode>=197||(mode>=177&&mode<=186)||(mode>=50&&mode<=59))?4.:mode>=147?3.:2.;
+  float beat=t*cycles;
   float lit=smoothstep(.11,.69,l);
+  float daylight=.53*sin(beat+phase)+.28*sin(beat+t-phase)+.19*sin(beat*2.+phase);
   if(kind==WATER){
-    // Specular streaks break up in place. Never read from across a shoreline.
-    float v=q.y*434.+1.5*sin(81.*q.x+32.*q.y)+1.2*sin(39.*q.x+q.y*23.)+.6*sin(61.*q.x-2.*t);
-    float a=sin(v+3.*t)+.52*sin(v*1.83-4.*t+q.x*13.)+.38*cos(v*.63-2.*t);
-    float sparkle=smoothstep(.48,1.88,a);
-    return mix(cool,c,.35)*(.53+.47*lit)*(sparkle-.32+.21*sin(v*.47+t));
+    // Two intersecting wave trains break into tapering specular highlights.
+    // Dark troughs and highlights are both confined to the open water.
+    float wind=q.x*46.+q.y*25.+t;
+    float slope=q.y*405.+1.42*sin(wind)+.91*cos(q.x*101.+q.y*55.+beat)
+               +.83*sin(q.x*73.-beat);
+    float crest=sin(slope-2.*beat)+.53*sin(q.y*684.+q.x*23.+beat*3.+sin(wind))
+               +.39*cos(q.y*281.-q.x*47.-beat);
+    float sparkle=smoothstep(.38,1.78,crest);
+    float trough=smoothstep(.0,1.4,-crest);
+    return mix(cool,c,.24)*(.66+.34*lit)*(sparkle-.37*trough-.10);
   }
   if(kind==RING){
-    float life=fract(turn*3.+.41);
-    float d=length(local)-life*.95;
-    float wave=exp(-d*d*164.)*cos(d*57.);
-    return cool*wave*smoothstep(0.,.15,life)*(1.-smoothstep(.44,.99,life));
+    float age=turn*(cycles+2.);
+    float seed=floor(age);
+    vec2 centre=vec2(.26*sin(seed*5.1),.15*cos(seed*2.7));
+    float life=fract(age);
+    float d=length(local-centre)-life*.94;
+    float wave=exp(-d*d*128.)*cos(d*51.);
+    return cool*wave*smoothstep(0.,.095,life)*(1.-smoothstep(.50,.98,life));
   }
   if(kind==CASCADE){
     float stream=q.y*191.-t*8.+3.4*sin(q.x*334.+q.y*34.)+sin(412.*q.x);
@@ -264,42 +272,50 @@ vec3 illuminationAt(int kind, vec2 p, vec2 local, vec3 c, float t){
   }
   if(kind==RAIN||kind==PANE){
     float slope=kind==PANE?.016:.115;
-    float cycles=kind==PANE?48.:112.;
-    float drops=.76*shower(q,cycles,99.,7.,slope)+.44*shower(q,cycles*.75,153.,13.,slope*.91);
-    return cool*drops*(1.-.43*l);
+    float falls=kind==PANE?cycles*19.:cycles*47.;
+    float drops=.76*shower(q,falls,99.,7.,slope)+.44*shower(q,floor(falls*.75),153.,13.,slope*.91);
+    return cool*drops*(1.-.29*l);
   }
   if(kind==SNOW){
     return cool*(flurry(q,12.,9.,t)+.58*flurry(q,19.,17.,t))*(1.-.42*l);
   }
   if(kind==STARS){
     // Light already painted into the night sky, never a new layer of dots.
-    if(mode==158&&p.x>.73)return cool*(.5+.5*lit)*sky;
+    if(mode==158&&p.x>.73)return cool*(.5+.5*lit)*daylight;
     return cool*smoothstep(.135,.276,l)*sin(t*3.+31.*hash(floor(q*280.)));
   }
   if(kind==AURORA){
     float veil=smoothstep(.018,.16,c.g-c.r)*smoothstep(.13,.41,c.g);
-    return vec3(.21,1.,.65)*veil*(.69*sin(t+q.x*4.)+.31*cos(2.*t-q.x*7.));
+    return vec3(.21,1.,.65)*veil*(.68*sin(beat+q.x*5.+q.y*4.)+.32*cos(beat+t-q.x*7.));
   }
   if(kind==DEPTH){
     float ray=(q.x+q.y*.44)*51.+sin(q.x*23.);
-    return cool*(.41+.59*lit)*(.52*sin(ray+beat)+.31*cos(ray*1.7-2.*beat)+.17*sky);
+    return cool*(.41+.59*lit)*(.52*sin(ray+beat)+.31*cos(ray*1.7-2.*beat)+.17*daylight);
   }
   if(kind==LEAVES){
-    // Light catches the original highlights. The phase varies by painted patch,
-    // but patch boundaries and the shape of each leaf stay fixed.
-    float variation=sin(q.x*42.+sin(q.y*56.))+cos(q.y*64.+q.x*17.);
-    float light=.47*sin(beat+.74*variation+phase)+.3*sin(2.*beat-variation)+.23*sky;
-    return warm*light*(.14+.86*lit);
+    // Neighbouring patches of painted sunlight respond at slightly different
+    // times. Shadows move through the light, with no duplicate leaf outlines.
+    float edge=q.x*48.+q.y*19.+1.33*sin(q.y*55.+.58*cos(beat));
+    float canopy=sin(edge+beat+phase)+.78*cos(q.y*76.-q.x*27.+beat-t)
+                +.47*sin(q.x*104.+q.y*38.+beat*2.);
+    float shade=smoothstep(-1.34,1.24,canopy)*2.-1.;
+    return warm*(.25+.75*lit)*(.80*shade+.20*daylight);
   }
   if(kind==LAMP||kind==FIRE){
-    float flicker=.53*sin(t*6.+phase)+.3*sin(t*11.)+.17*sin(t*17.+q.x*53.);
-    float glow=kind==FIRE?flicker:.83*sky+.17*flicker;
-    if(mode==92&&p.y>.572)return warm*(.43*sin(q.y*410.+q.x*19.+t*6.)+.31*sky);
+    float flicker=.5*sin(beat*3.+phase)+.31*sin(beat*4.+t)+.19*sin(beat*6.+q.x*53.);
+    float glow=kind==FIRE?flicker:.7*sin(beat+phase)+.18*daylight+.12*flicker;
+    if(mode==92&&p.y>.572)return warm*(.61*sin(q.y*410.+q.x*19.+beat*2.)+.24*glow);
     return warm*glow*smoothstep(.08,.58,c.r)*smoothstep(-.045,.14,c.r-c.b);
   }
-  if(kind==MOON)return cool*(.51+.45*lit)*sky;
-  if(kind==HAZE)return vec3(.91,.95,1.)*sky*(.31+.69*lit);
-  return warm*sky*(.44+.54*lit);
+  // Location within this light patch, not the whole monitor. Keep the
+  // brightest part travelling across the existing relief instead of pulsing
+  // the entire area in phase, especially on low contrast paintings.
+  float drift=local.x*2.6+local.y*.85+.48*sin(local.y*4.+phase);
+  float veil=.57*sin(beat+drift+phase)+.28*sin(beat+t+drift*.68-phase)
+            +.15*sin(2.*beat-drift*1.1+phase);
+  if(kind==MOON)return cool*(.54+.42*lit)*veil;
+  if(kind==HAZE)return vec3(.91,.95,1.)*veil*(.38+.59*lit);
+  return warm*veil*(.47+.51*lit);
 }
 `;
 
@@ -316,7 +332,8 @@ function lightEnvelope(points){
 }
 function sourceForCue(effect,level,shapes,channel){
   if(!cueNames.includes(effect))throw Error('Unknown effect '+effect);
-  const local=effect==='ring'?'(pos-vec2('+shapes[0].slice(0,2)+'))/vec2('+shapes[0].slice(2)+')':'vec2(0.)';
+  const box=cueBox(shapes[0]);
+  const local='(pos-vec2('+box.slice(0,2)+'))/vec2('+box.slice(2)+')';
   // Reserve one code value for framebuffer rounding.
   return 'kind='+effect.toUpperCase()+'; coverage='+channel+'; gain='+(level-1)+'.*min(1.,'+
     shapes.map(lightEnvelope).join('+')+'); local='+local+';';

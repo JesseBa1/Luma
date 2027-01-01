@@ -12,6 +12,23 @@
    if(gl.getError())throw Error('GL read');
    return pixels;
  }
+ // A full-loop range alone can pass even if most one-second intervals
+ // look still. Sample different phases and allow occasional quiet moments.
+ function checkPace(s){
+   const w=512,h=288,cfg=settings(s.mode,w/h),step=1/loopSeconds(s);
+   const counts=[];
+   for(let k=0;k<12;k++){
+     const a=read(w,h,cfg,k/12),b=read(w,h,cfg,(k/12+step)%1);
+     let n=0;
+     for(let i=0;i<a.length;i+=4){
+       const change=Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]));
+       if(change>=6)n++;
+     }
+     counts.push(n);
+   }
+   counts.sort((a,b)=>a-b);
+   if((counts[5]+counts[6])/2<20)throw Error('slow motion '+s.name+' '+counts);
+ }
  function permitted(shape){
    const canvas=regionMap(shape),w=canvas.width,h=canvas.height;
    const mask=canvas.getContext('2d').getImageData(0,0,w,h).data;
@@ -43,6 +60,7 @@
      await load(s);paused=true;
      if(!same(item,s)||seen.has(s.src)||!one('#choices .current'))throw Error('item '+s.name);
      seen.add(s.src);
+     checkPace(s);
      const inside=permitted(hotSwap.regions()[item.mode]),cue=sceneCues.get(item.mode);
      for(const [w,h] of sizes){
        const cfg=settings(item.mode,w/h),r=w/h/renderer.aspect;
@@ -91,7 +109,7 @@
      }
      host('verified '+(k+1)+' '+s.name);
    }
-   host('coverage '+JSON.stringify({frames,protectedPixels,peak}));
+   host('coverage '+JSON.stringify({frames,pacePairs:list.length*12,protectedPixels,peak}));
    host('all verified');
  }catch(e){host('issue '+e.message+' '+e.stack)}
  host('finish');

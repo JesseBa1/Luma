@@ -2,16 +2,21 @@
 
 一款在 Windows 上运行的动态壁纸应用。选一幅画，预览光影的变化，再决定是否放到桌面。也可以拖入自己的静态图片，在本机识别题材，生成五种可选动效。
 
-### 下载 v7.5.2 · Windows 11 x64
+### 下载 v7.5.3 · Windows 11 x64
 
 | 直接下载 | 大小 | 使用方式 |
 | --- | --- | --- |
-| [免安装压缩包（ZIP）](https://github.com/JesseBa1/Luma/releases/download/v7.5.2/Luma-Portable-x64-v7.5.2.zip) | 约 252 MiB | 完整解压后，双击文件夹里的 `Luma.exe` |
-| [安装程序（EXE）](https://github.com/JesseBa1/Luma/releases/download/v7.5.2/Luma-Setup-x64-v7.5.2.exe) | 约 251 MiB | 双击安装，之后从开始菜单打开留影 |
+| [免安装压缩包（ZIP）](https://github.com/JesseBa1/Luma/releases/download/v7.5.3/Luma-Portable-x64-v7.5.3.zip) | 约 252 MiB | 完整解压后，双击文件夹里的 `Luma.exe` |
+| [安装程序（EXE）](https://github.com/JesseBa1/Luma/releases/download/v7.5.3/Luma-Setup-x64-v7.5.3.exe) | 约 251 MiB | 双击安装，之后从开始菜单打开留影 |
 
 [最新发布页](https://github.com/JesseBa1/Luma/releases/latest)　·　[使用说明](使用说明.md)　·　[雨景与新底图](src/七版动效.md)
 
 ![留影 · 雨停之前](docs/station.png)
+
+## V7.5.3
+
+- 调整光影、水纹和雨雪的节奏。保留原来的局部范围，固定岸线、地面和主体。用间隔一秒的画面对比，检查每张壁纸短时间内能否看出变化。[116 张逐张对照](docs/动效检查-7.5.3.md)
+- 7.5.0、7.5.1、7.5.2 都能从「…」→「关于与更新」→「检查更新」→「立即热更新」升级。生效后标题旁会显示 v7.5.3。保留原来选择的静态或动态模式。
 
 ## V7.5.2
 
@@ -63,7 +68,7 @@
 
 ## 运行与构建
 
-使用 Windows 11 x64，安装 .NET Framework 4.8、Edge WebView2 Runtime，并启用 WebGL 2。在 [Releases](https://github.com/JesseBa1/Luma/releases/latest) 直接下载并运行 Luma-Setup-x64-v7.5.2.exe，然后从开始菜单打开留影。初次预览不会更改桌面。用旧版播放壁纸时，先退出旧版再应用新版。
+使用 Windows 11 x64，安装 .NET Framework 4.8、Edge WebView2 Runtime，并启用 WebGL 2。在 [Releases](https://github.com/JesseBa1/Luma/releases/latest) 直接下载并运行 Luma-Setup-x64-v7.5.3.exe，然后从开始菜单打开留影。初次预览不会更改桌面。用旧版播放壁纸时，先退出旧版再应用新版。
 
 从源码构建时，在仓库根目录运行下方命令。首次构建会把指定版本的 WebView2 SDK 下载至系统临时目录并核验文件摘要。已带齐本地识别模型、向量与插画，日常运行无需联网。
 
